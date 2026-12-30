@@ -1,4 +1,4 @@
-// Inlay pictures. Every picture is drawn with shapes in a 24 by 24 space, then sampled onto the board grid.
+// Jewel Box pictures. Every picture is drawn with shapes in a 24 by 24 space, then sampled onto the board grid.
 const GEMS={k:'#2d3848',w:'#f6f2ea',g:'#9caab8',r:'#e3302f',o:'#ff8a1a',y:'#ffd31f',l:'#86d63c',G:'#128a40',t:'#14b3ad',b:'#1e88ee',n:'#27419c',s:'#93d6ff',p:'#7a3cc2',m:'#ee3b98',q:'#ffb0c8',c:'#8b4a22',a:'#dfab6c'};
 let ops;
 const E=(x,y,a,b,c)=>ops.push([c,(u,v)=>((u-x)/a)**2+((v-y)/b)**2<=1]);

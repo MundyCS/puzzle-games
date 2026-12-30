@@ -1,4 +1,4 @@
-// Inlay: drawing, touch, sound and saving. The rules are in engine.js.
+// Jewel Box: drawing, touch, sound and saving. The rules are in engine.js.
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='inlay-save-1';

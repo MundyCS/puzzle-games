@@ -1,4 +1,4 @@
-// Inlay rules. A board cell holds a gem or is open; loose gems go to the tray, tray gems go to open cells of their color.
+// Jewel Box rules. A board cell holds a gem or is open; loose gems go to the tray, tray gems go to open cells of their color.
 if(typeof require!=='undefined'&&typeof picture==='undefined')Object.assign(globalThis,require('./pictures.js'));
 const ROW=12;
 function near(L,i){const o=[],x=i%L.w,y=i/L.w|0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if((a||b)&&x+a>=0&&x+a<L.w&&y+b>=0&&y+b<L.h)o.push(i+a+b*L.w);return o}

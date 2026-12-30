@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#17474f"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Lug Nuts"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Lug Nuts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Lug Nuts is a one-player color sorting puzzle for a phone. Spin stacks of colored hex nuts from bolt to bolt on a garage pegboard until every bolt holds one color. It has endless numbered levels, mystery nuts, short holding posts, undo, hints and a spare bolt. It belongs to the same family as nut sort, water sort and ball sort games.">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>@font-face{font-family:'Alfa Slab One';font-weight:400;font-display:swap;src:url(slab.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(b6.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:700;font-display:swap;src:url(b7.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:dark;--chalk:#f6efdc;--tin:#ffcf33;--red:#b92a22;--dark:#0c2429}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#17474f}
+body{font:600 16px/1.35 Barlow,system-ui,sans-serif;color:var(--chalk);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fly{z-index:3}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{display:flex;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-right,0px)) 4px max(16px,env(safe-area-inset-left,0px))}
+h1{font:400 30px/1 "Alfa Slab One",Rockwell,serif;margin:0;flex:1;text-shadow:0 3px 0 #0008}
+h1 small{display:block;font:600 15px/1.3 Barlow,system-ui,sans-serif;text-shadow:none;margin-top:5px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sq{width:44px;height:44px;border-radius:12px;background:#0c2429aa;display:grid;place-items:center}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;display:block}
+#stage{flex:1;position:relative}
+#say{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:12px;display:flex;align-items:end;font-size:16px;text-shadow:0 1px 3px #000}
+#pads>*{position:absolute;margin:0;padding:0;opacity:.001;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#pads>:focus-visible{opacity:1;outline:3px solid #fff;outline-offset:-3px;border-radius:12px;appearance:none;-webkit-appearance:none}
+nav{background:linear-gradient(#d53a2e,#a92119);border-top:5px solid #e9665a;box-shadow:0 -5px 14px #0006;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));display:flex;gap:8px;justify-content:center;z-index:1}
+nav button{flex:1;max-width:130px;height:64px;border-radius:12px;background:linear-gradient(#fffaf0,#e4d8bd);color:#2b1512;box-shadow:0 4px 0 #6d120d;display:grid;place-items:center;align-content:center;gap:2px;font-weight:700;font-size:14px}
+nav button:active,.big:active{transform:translateY(3px);box-shadow:none}
+nav button:disabled{opacity:.5}
+nav button.on{background:var(--tin)}
+.sheet{position:fixed;inset:0;z-index:5;background:#071619c9;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{width:min(100%,370px);background:#f6efdc;color:#1c2a2d;border-radius:20px;padding:22px;box-shadow:0 0 0 5px #b92a22,0 18px 40px #000a}
+.card h2{font:400 30px/1.05 "Alfa Slab One",Rockwell,serif;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 12px}
+.big{display:block;width:100%;min-height:50px;border-radius:13px;background:#d9cdb0;box-shadow:0 4px 0 #a99a76;font-weight:700;font-size:17px;margin-top:12px;color:#1c2a2d}
+.big.go{background:var(--tin);box-shadow:0 4px 0 #b98a00}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px}
+.row .big{margin:0;flex:1}
+input[type=number]{flex:1;height:50px;border-radius:13px;border:2px solid #a99a76;background:#fff;color:#1c2a2d;font:700 20px Barlow,sans-serif;text-align:center}
+#win{align-items:end;background:none;pointer-events:none;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+#win .card{pointer-events:auto;text-align:center}
+</style>
+</head><body>
+<canvas id="cv" class="bg" aria-hidden="true"></canvas>
+<div id="app">
+<header><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
+<button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.500 11.500Q11 6 16.500 6T22 11.300Q22 15 16.300 17.500V20M16.300 26v.2"/></svg></button>
+<button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
+<div id="stage"><div id="pads"></div><div id="say" aria-live="polite"></div></div>
+<nav>
+<button id="bUndo"><svg viewBox="0 0 32 32"><path d="M10 5L4 11l6 6M4.500 11H18a8.500 8.500 0 0 1 0 17h-7"/></svg>Undo</button>
+<button id="bHint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-4-5-4-11a8 8 0 0 1 16 0c0 6-4 7-4 11zM13 28h6"/></svg>Hint</button>
+<button id="bAdd"><svg viewBox="0 0 32 32"><path d="M11 5v19M6 28h10M8 9l6-2M8 14l6-2M8 19l6-2M24 10v10M19 15h10"/></svg>Add bolt</button>
+<button id="bAgain"><svg viewBox="0 0 32 32"><path d="M26 16a10 10 0 1 1-3-7M24 3v7h-7"/></svg>Restart</button>
+</nav></div>
+<div class="sheet" id="win" hidden><div class="card"><h2>All sorted</h2><p id="winT"></p><button class="big go" id="bNext">Next level</button></div></div>
+<div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
+<p>Get every color onto a bolt of its own.</p>
+<p>Tap a bolt to loosen its top color, then tap where it should go. Nuts only land on the same color or on an empty bolt.</p>
+<p>Gray nuts with a question mark show their color once they reach the top.</p>
+<p>The short posts on the toolbox hold one set of four, handy for getting something out of the way.</p>
+<p>Stuck? Undo as far back as you like, add one spare bolt per level, or tap Hint. Tap Hint twice and it makes the move.</p>
+<button class="big go" data-shut>Got it</button></div></div>
+<div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Levels and settings"><h2>Pick a level</h2>
+<p id="stat"></p>
+<div class="row"><button class="big" id="bDown" aria-label="Level down" style="flex:0 0 54px">&minus;</button><input id="lvIn" type="number" inputmode="numeric" min="1" max="9999" aria-label="Level number"><button class="big" id="bUp" aria-label="Level up" style="flex:0 0 54px">+</button></div>
+<button class="big go" id="bGo">Play this level</button>
+<div class="row"><button class="big" id="tSound"></button><button class="big" id="tFeel"></button></div>
+<button class="big" data-shut>Back to the game</button></div></div>
+<canvas id="fly" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none" aria-hidden="true"></canvas>
+<script>
+{
+//CORE: levels and solver, no page access. A bolt is a string of color letters, bottom first. One letter = a set of four nuts.
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const run=s=>{let n=0;const c=s.at(-1);while(n<s.length&&s[s.length-1-n]===c)n++;return n};
+const canGo=(B,cap,a,b)=>{const s=B[a],d=B[b];if(a===b||!s||d.length>=cap[b]||d&&d.at(-1)!==s.at(-1))return 0;return Math.min(run(s),cap[b]-d.length)};
+const sorted=(B,big)=>B.every(s=>!s||s.length===big&&run(s)===big);
+function solve(B0,cap,big,limit=12000){
+  const seen=new Set(),path=[];let n=0;
+  const key=B=>B.map((s,i)=>cap[i]+s).sort().join('|');
+  const go=B=>{
+    if(sorted(B,big))return true;
+    const k=key(B);if(seen.has(k)||++n>limit)return false;seen.add(k);
+    const M=[];
+    for(let a=0;a<B.length;a++){const s=B[a];if(!s)continue;const r=run(s),one=r===s.length;if(one&&s.length===big)continue;let blank=0;
+      for(let b=0;b<B.length;b++){const m=canGo(B,cap,a,b);if(!m)continue;
+        const post=cap[b]<big;
+        if(!B[b]){if(one&&(!post||cap[a]===cap[b]))continue;const bit=post?2:1;if(blank&bit)continue;blank|=bit}
+        const next=s[s.length-r-1];
+        let v=B[b]?(m===r?60:12)+B[b].length*2+(run(B[b])===B[b].length?18:0):(post?(m===r?6:-8):4);
+        if(m===r){if(one)v+=cap[a]<big?25:40;else if(B.some((t,i)=>i!==a&&i!==b&&t.at(-1)===next&&t.length<cap[i]))v+=10}
+        M.push([v,a,b,m])}}
+    M.sort((x,y)=>y[0]-x[0]);
+    for(const[,a,b,m]of M){const C=B.slice();C[b]+=C[a].slice(-m);C[a]=C[a].slice(0,-m);path.push([a,b]);if(go(C))return true;path.pop();if(n>limit)return false}
+    return false};
+  return go(B0)?path:null;
+}
+function plan(L){ // how hard level L is
+  const easy=L>12&&L%5===0;
+  const big=L<4?3:L<10?4:L<24?5:6;
+  let col=L===1?2:L<4?3:L<7?4:L<12?5:L<18?6:L<26?7:L<40?8:L<70?9:10;if(easy)col--;
+  return{big,col,empty:L===1?1:2,posts:L<10?0:L<30?1:2,hide:L<8?0:easy?.12:Math.min(.45,.15+L*.006)};
+}
+function make(L){
+  const p=plan(L),R=rng(Math.imul(L,104729)^0x51ED);
+  for(let t=1;;t++){
+    const bag=[];for(let c=0;c<p.col;c++)for(let i=0;i<p.big;i++)bag.push('abcdefghij'[c]);
+    for(let i=bag.length-1;i;i--){const j=R()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+    const B=[],cap=[];
+    for(let c=0;c<p.col;c++){B.push(bag.slice(c*p.big,(c+1)*p.big).join(''));cap.push(p.big)}
+    if(B.some(s=>run(s)>=Math.min(3,p.big)))continue;
+    for(let i=0;i<p.empty;i++){B.push('');cap.push(p.big)}
+    for(let i=0;i<p.posts;i++){B.push('');cap.push(1)}
+    if(!solve(B,cap,p.big,6000))continue;
+    const hid=B.map(s=>[...s].map((c,i)=>i<s.length-run(s)&&R()<p.hide));
+    return{...p,L,B,cap,hid,tries:t};
+  }
+}
+//END
+const $=id=>document.getElementById(id),cv=$('cv'),fc=$('fly'),g0=cv.getContext('2d'),g1=fc.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COL={a:'#e8302a',b:'#2560ea',c:'#ffcb14',d:'#139a4c',e:'#f3f0e6',f:'#ff7f16',g:'#9445ee',h:'#30c4f2',i:'#ff74c4',j:'#a4e02c'},
+ NAME={a:'red',b:'blue',c:'yellow',d:'green',e:'white',f:'orange',g:'purple',h:'sky blue',i:'pink',j:'lime'},GRAY='#59656c';
+const NUTS=4;
+
+// ---- Saved state ----
+const KEY='lug-nuts-1';
+const good=s=>s&&s.v===1&&s.lv>0&&Array.isArray(s.m)&&Array.isArray(s.known)&&s.best&&typeof s.best==='object';
+let S={v:1,t:0,lv:1,top:1,done:0,m:[],known:[],extra:0,won:false,best:{},sound:true,feel:true};
+let cloud=null,wait=0,busy=false,more=false;
+async function push(){clearTimeout(wait);wait=0;if(!cloud)return;if(busy){more=true;return}busy=true;try{await cloud.set(JSON.parse(JSON.stringify(S)))}catch{}busy=false;if(more){more=false;push()}}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}if(cloud&&!wait)wait=setTimeout(push,2500)}
+function merge(a,b){const[n,o]=b.t>a.t?[b,a]:[a,b],r=JSON.parse(JSON.stringify(n));r.top=Math.max(a.top,b.top);r.done=Math.max(a.done,b.done);for(const k in o.best)r.best[k]=Math.min(r.best[k]||1e9,o.best[k]);return r}
+async function link(){try{
+  const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
+  const doc=db.doc('data/users/'+id+'/save'),s=await doc.get();if(s.metadata?.fromCache)return;
+  if(s.exists&&good(s.data())){const d=s.data(),swap=d.t>S.t;S=merge(S,d);if(swap)load()}
+  cloud=doc;if(S.t)push()}catch{}}
+
+// ---- Game ---- bolts hold sets: {c color, h hidden, id, land:[time each nut lands]}
+let G,bolts,cap,pick=-1,hint=null,fly=[],caps={},sparks=[],Lx={},note='';
+const str=()=>bolts.map(b=>b.map(u=>u.c).join(''));
+const full=i=>bolts[i].length===G.big&&bolts[i].every(u=>u.c===bolts[i][0].c&&!u.h);
+const over=()=>bolts.every((b,i)=>!b.length||full(i));
+// top matching sets that are not hidden
+const loose=i=>{const b=bolts[i];let n=0;while(n<b.length&&!b[b.length-1-n].h&&b[b.length-1-n].c===b.at(-1).c)n++;return n};
+const room=(a,b)=>canGo(str(),cap,a,b);
+function open(i){ // turn over whatever has reached the top
+  const b=bolts[i],o=[];for(let k=b.length-1;k>=0&&b[k].c===b.at(-1).c;k--)if(b[k].h){b[k].h=false;b[k].pop=performance.now();S.known.push(b[k].id);o.push(b[k])}return o}
+function load(){
+  G=make(S.lv);cap=G.cap.slice();let id=0;
+  bolts=G.B.map((s,i)=>[...s].map((c,k)=>({c,h:G.hid[i][k]&&!S.known.includes(id),id:id++})));
+  if(S.extra){bolts.push([]);cap.push(G.big)}
+  const ok=S.m.every(([a,b,n])=>{if(!bolts[a]||!bolts[b]||bolts[a].length<n||bolts[b].length+n>cap[b])return false;for(let k=0;k<n;k++)bolts[b].push(bolts[a].pop());return true});
+  if(!ok){S.m=[];S.extra=0;return load()}
+  bolts.forEach((b,i)=>b.length&&open(i));
+  pick=-1;hint=null;fly=[];sparks=[];caps={};bolts.forEach((b,i)=>{if(full(i))caps[i]=0});note='';
+  $('win').hidden=!S.won;layout();
+}
+const hush=()=>{fly=[];bolts.flat().forEach(u=>delete u.land)};
+function shift(a,b,n){ // move n sets, spinning each nut across
+  hush();const t0=performance.now(),lift=pick===a||hint?.[0]===a?Lx.lift:0,H=Lx.h;let k=0;
+  const us=bolts[a].slice(-n).reverse();
+  us.forEach(u=>{const ja=bolts[a].length-1;bolts[a].pop();const jb=bolts[b].length;bolts[b].push(u);u.land=[];
+    for(let q=0;q<NUTS;q++,k++){const s=t0+(still?0:k*24),d=still?1:470;
+      fly.push({c:u.c,a,za:(ja*NUTS+NUTS-1-q)*H+lift,b,zb:(jb*NUTS+q)*H,t0:s,d});u.land.push(s+d);tick(s+d-t0,k)}});
+  kick();return t0+(still?0:k*24+470)-t0;
+}
+function move(a,b){
+  const n=room(a,b);if(!n)return false;
+  S.m.push([a,b,n]);const ms=shift(a,b,n);pick=-1;hint=null;note='';
+  if(bolts[a].length)setTimeout(kick,20),open(a);
+  if(full(b)){caps[b]=performance.now()+ms;setTimeout(()=>{burst(b);chime(0)},ms+200)}
+  if(over()){S.won=true;S.done++;S.top=Math.max(S.top,S.lv+1);const o=S.best[S.lv];S.best[S.lv]=o?Math.min(o,S.m.length):S.m.length;const lv=S.lv;
+    setTimeout(()=>{if(S.won&&S.lv===lv){chime(1);$('win').hidden=false;words()}},ms+750)}
+  save();words();return true;
+}
+function tap(i){
+  if(S.won)return;wake();
+  if(hint&&hint[0]!==i&&hint[1]!==i)hint=null;
+  if(hint){const[a,b]=hint;if(i===b){pick=a}else{pick=-1}hint=null}
+  if(pick===i){pick=-1}
+  else if(pick>=0&&move(pick,i)){buzz();return}
+  else if(bolts[i].length&&!full(i)){if(pick>=0)note='';pick=i;tick(0,3)}
+  else{if(pick<0&&full(i))note='That color is finished.';pick=-1;words();kick();return}
+  note='';buzz();words();kick();
+}
+let trail=null;
+function doHint(){
+  if(S.won)return;wake();if(hint){move(...hint);return}
+  const st=str();let p=trail&&trail.key===st.join()?trail.p:solve(st,cap,G.big,60000);
+  if(!p||!p.length){trail=null;note=S.extra?'No way through from here. Undo a few moves.':'No way through from here. Undo a few moves, or add a bolt.';pick=-1;words();kick();return}
+  const[a,b]=p[0],n=canGo(st,cap,a,b),nx=st.slice();nx[b]+=nx[a].slice(-n);nx[a]=nx[a].slice(0,-n);trail={key:nx.join(),p:p.slice(1)};
+  hint=[a,b];pick=-1;note='Move the raised nuts to the glowing bolt. Tap Hint again to do it.';words();kick();
+}
+function undo(){if(!S.m.length||S.won)return;wake();pick=-1;hint=null;note='';const[a,b,n]=S.m.pop();delete caps[b];shift(b,a,n);save();words()}
+function again(){S.m=[];S.extra=0;S.won=false;save();load()}
+function play(l){S.lv=Math.max(1,Math.min(9999,l|0||1));S.m=[];S.known=[];S.extra=0;S.won=false;save();load()}
+function add(){if(S.extra||S.won)return;wake();S.extra=1;bolts.push([]);cap.push(G.big);pick=-1;hint=null;trail=null;note='One spare bolt, ready to use.';hush();save();layout()}
+function words(){
+  $('lv').textContent='Level '+S.lv;$('sub').textContent=S.m.length+(S.m.length===1?' move':' moves');
+  $('bUndo').disabled=!S.m.length||S.won;$('bAdd').disabled=!!S.extra||S.won;$('bHint').disabled=S.won;$('bAgain').disabled=!S.m.length&&!S.extra;$('bHint').classList.toggle('on',!!hint);
+  let t=note;
+  if(!t&&!S.won){const any=bolts.some((_,a)=>!full(a)&&bolts.some((_,b)=>room(a,b)));
+    t=!any?(S.extra?'No moves left. Undo a few.':'No moves left. Undo a few, or add a bolt.'):!S.m.length&&S.lv<3?(pick<0?'Tap a bolt to loosen its top color.':'Now tap where it should go.'):''}
+  if($('say').textContent!==t)$('say').textContent=t;
+  $('winT').textContent=`Level ${S.lv} done in ${S.m.length} moves. Your best is ${S.best[S.lv]||S.m.length}.`;
+  document.querySelectorAll('#pads>*').forEach((e,i)=>{const b=bolts[i];if(!b)return;const o=[];for(const u of b.slice().reverse()){const n=u.h?'mystery':NAME[u.c];if(o.at(-1)?.[0]===n)o.at(-1)[1]++;else o.push([n,1])}
+    e.setAttribute('aria-label',`${cap[i]<G.big?'Short post':'Bolt '+(i+1)}: ${o.length?'from the top, '+o.map(x=>x[1]*NUTS+' '+x[0]).join(', '):'empty'}${pick===i?', loosened':''}`)});
+}
+
+// ---- Sound and tap feel ----
+let ac;function wake(){if(!S.sound)return;try{if(navigator.audioSession)navigator.audioSession.type='ambient';ac??=new AudioContext;if(ac.state!=='running')ac.resume()}catch{}}
+function tone(f,at,len,vol,type='triangle'){if(!S.sound||!ac)return;try{const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}catch{}}
+const tick=(ms,k)=>{tone(1500+k*45,ms/1000,.05,.05);tone(3900+k*60,ms/1000,.03,.018,'square')};
+const chime=w=>(w?[523,659,784,1047]:[784,1175]).forEach((f,i)=>tone(f,i*.09,.45,.1));
+const hasSwitch='switch' in HTMLInputElement.prototype,canFeel=hasSwitch||!!navigator.vibrate;
+const buzz=()=>{if(S.feel&&!hasSwitch)try{navigator.vibrate?.(8)}catch{}};
+
+// ---- Drawing ----
+const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const K=.32,FR=10;let D=1,nutS={},rodS,baseS;
+const sprite=(w,h,f)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*D);c.height=Math.ceil(h*D);const g=c.getContext('2d');g.scale(D,D);f(g);c.w=c.width/D;c.h=c.height/D;return c};
+function nut(col,f,q){ // hex nut seen from slightly above, turned f/FR of a sixth of a turn
+  const id=col+f+(q?'q':'');if(nutS[id])return nutS[id];const R=Lx.R,h=Lx.h;
+  return nutS[id]=sprite(R*2+4,h+R*K*2+4,g=>{
+    const cx=R+2,cy=R*K+2,P=[...Array(6)].map((_,i)=>{const a=(30+i*60+f/FR*60)*Math.PI/180;return[cx+Math.cos(a)*R,cy+Math.sin(a)*R*K,a]});
+    for(let i=0;i<6;i++){const p=P[i],n=P[(i+1)%6],m=p[2]+Math.PI/6;if(Math.sin(m)<=.02)continue;
+      const l=Math.max(0,Math.cos(m-2.45)),c=mix(mix(col,'#12060c',.52),col,l);
+      const gr=g.createLinearGradient(0,cy,0,cy+h+R*K);gr.addColorStop(0,c);gr.addColorStop(1,mix(c,'#0a0508',.22));
+      g.fillStyle=gr;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(n[0],n[1]);g.lineTo(n[0],n[1]+h);g.lineTo(p[0],p[1]+h);g.closePath();g.fill();g.strokeStyle=c;g.lineWidth=.6;g.stroke();
+      const mx=(p[0]+n[0])/2,my=(p[1]+n[1])/2,e=h*.34; // turned chamfer, top and bottom
+      g.fillStyle=mix(c,'#ffffff',.28+.25*l);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(n[0],n[1]);g.lineTo(n[0],n[1]+e);g.quadraticCurveTo(mx,my-e*.5,p[0],p[1]+e);g.closePath();g.fill();
+      g.fillStyle=mix(c,'#0a0508',.42);g.beginPath();g.moveTo(p[0],p[1]+h);g.lineTo(n[0],n[1]+h);g.lineTo(n[0],n[1]+h-e*.7);g.quadraticCurveTo(mx,my+h+e*.4,p[0],p[1]+h-e*.7);g.closePath();g.fill();
+      if(q){g.save();g.translate(mx,my+h*.55);g.transform(1,(n[1]-p[1])/(n[0]-p[0]||1),0,1,0,0);g.fillStyle='#fff';g.font=`700 ${h*.95}px Barlow,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('?',0,0);g.restore()}
+    }
+    g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=mix(col,'#ffffff',.12);g.fill();
+    g.save();g.clip();const t=g.createLinearGradient(cx-R,cy-R*K,cx+R,cy+R*K);t.addColorStop(0,mix(col,'#ffffff',.62));t.addColorStop(1,mix(col,'#ffffff',.08));g.fillStyle=t;g.beginPath();g.ellipse(cx,cy,R*.88,R*.88*K,0,0,7);g.fill();g.restore();
+    g.fillStyle=mix(col,'#0a0508',.7);g.beginPath();g.ellipse(cx,cy,R*.5,R*.5*K,0,0,7);g.fill();
+  });
+}
+function dress(){ // steel rod and base, drawn once per size
+  nutS={};const R=Lx.R,r=R*.42,H=(G.big*NUTS+2)*Lx.h;
+  rodS=sprite(r*2+2,H+r*K*2+2,g=>{const e=r*K,x=1,y=e+1,p=Math.max(2.6,R*.13);
+    const gr=g.createLinearGradient(x,0,x+r*2,0);[[0,'#4d5a66'],[.22,'#e9f0f5'],[.4,'#fff'],[.62,'#9fadb9'],[1,'#333d47']].forEach(s=>gr.addColorStop(...s));
+    g.fillStyle=gr;g.fillRect(x,y,r*2,H+e);g.lineWidth=p*.36;g.strokeStyle='#26323ccc';
+    for(let v=y+p;v<H+e*3;v+=p){g.beginPath();g.moveTo(x,v-p*.35);g.quadraticCurveTo(x+r,v+e*1.7,x+r*2,v+p*.35);g.stroke()}
+    g.fillStyle='#f4f8fb';g.beginPath();g.ellipse(x+r,y,r,e,0,0,7);g.fill();g.fillStyle='#c3ced8';g.beginPath();g.ellipse(x+r,y+.6,r*.68,e*.62,0,0,7);g.fill()});
+  baseS=sprite(R*2.3+4,R*K*2.3+12,g=>{const x=R*1.15+2,a=R*1.08,y=a*K+2;g.fillStyle='#0b1114';g.beginPath();g.ellipse(x,y+6,a,a*K,0,0,Math.PI);g.lineTo(x-a,y);g.lineTo(x+a,y);g.fill();
+    const t=g.createLinearGradient(x-a,0,x+a,0);t.addColorStop(0,'#596770');t.addColorStop(1,'#222c32');g.fillStyle=t;g.beginPath();g.ellipse(x,y,a,a*K,0,0,7);g.fill()});
+}
+const put=(g,s,x,y)=>g.drawImage(s,x,y,s.w,s.h);
+const drawNut=(g,c,f,q,x,y,z)=>{const s=nut(c,f,q);put(g,s,x-Lx.R-2,y-z-Lx.h-Lx.R*K-2)}; // z = its underside
+function rod(g,x,y,z0,z1){ // threaded rod between two heights
+  if(z1<=z0)return;const r=Lx.R*.42,e=r*K,w=rodS.w,h=Math.min(z1-z0+e+1,rodS.h);
+  g.fillStyle='#56636e';g.beginPath();g.ellipse(x,y-z0,r,e,0,0,Math.PI);g.fill();
+  g.drawImage(rodS,0,0,rodS.width,h*D,x-r-1,y-z1-e-1,w,h);
+}
+const ease=t=>t*t*(3-2*t);
+function where(f,t){const p=Math.min(1,(t-f.t0)/f.d),A=Lx.at[f.a],B=Lx.at[f.b],ha=Math.max(A.top+Lx.h,f.za),hb=B.top+Lx.h;
+  if(p<.34){const q=ease(p/.34);return{on:f.a,z:f.za+(ha-f.za)*q,s:p}}
+  if(p<.62){const q=ease((p-.34)/.28),y0=A.y-ha,y1=B.y-hb;return{x:A.x+(B.x-A.x)*q,y:y0+(y1-y0)*q-Math.sin(q*Math.PI)*Lx.h*2,s:p}}
+  const q=(p-.62)/.38;return{on:f.b,z:hb+(f.zb-hb)*q*q,s:p}}
+const spin=p=>Math.floor(((p*9)%1)*FR)%FR;
+function drawBolt(g,i,t,air){
+  const{x,y,top}=Lx.at[i],h=Lx.h,b=bolts[i],up=pick===i||hint?.[0]===i?loose(i):0,it=[];
+  b.forEach((u,j)=>{for(let q=0;q<NUTS;q++){if(u.land&&t<u.land[q])continue;const lift=j>=b.length-up?Lx.lift:0;it.push({z:(j*NUTS+q)*h+lift,c:u.h?GRAY:u.c,q:u.h,f:lift?3:0,pop:u.pop})}});
+  for(const f of air)if(f.w.on===i)it.push({z:f.w.z,c:f.c,f:spin(f.w.s)});
+  it.sort((a,b)=>a.z-b.z);
+  put(g,baseS,x-Lx.R*1.15-2,y-Lx.R*1.08*K-3);
+  if(!it.length||it[0].z>1)rod(g,x,y,0,top);
+  it.forEach((n,k)=>{const wink=n.pop&&t-n.pop<380&&!n.q;drawNut(g,wink&&t-n.pop<190?GRAY:COL[n.c]||n.c,wink?spin((t-n.pop)/380):n.f,n.q,x,y,n.z);
+    const nx=it[k+1];if((!nx||nx.z-n.z>h*1.05)&&n.z+h<top)rod(g,x,y,n.z+h,top)});
+  if(i in caps&&t>=caps[i]){ // brass cap nut on a finished bolt
+    const p=Math.min(1,(t-caps[i])/(still?1:260)),r=Lx.R*.6,yy=y-top+h*.4-(1-ease(p))*60;g.globalAlpha=p;
+    const gr=g.createRadialGradient(x-r*.35,yy-r*.7,1,x,yy-r*.3,r*1.3);gr.addColorStop(0,'#fff7cf');gr.addColorStop(.35,'#ffce45');gr.addColorStop(1,'#8a5600');
+    g.fillStyle=gr;g.beginPath();g.moveTo(x-r,yy);g.bezierCurveTo(x-r,yy-r*1.55,x+r,yy-r*1.55,x+r,yy);g.ellipse(x,yy,r,r*K,0,0,Math.PI);g.fill();g.globalAlpha=1}
+}
+function burst(i){if(still)return;const a=Lx.at[i],c=COL[bolts[i][0]?.c];if(!c)return;for(let k=0;k<18;k++){const v=k/18*6.283;sparks.push({x:a.x,y:a.y-a.top,vx:Math.cos(v)*(60+k%3*50),vy:Math.sin(v)*(60+k%3*50)-60,c:k%2?c:'#ffe08a',t:performance.now()})}kick()}
+let raf=0;const kick=()=>{raf||=requestAnimationFrame(frame)};
+function frame(t){
+  raf=0;const g=g1,{W,H}=Lx;g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
+  fly=fly.filter(f=>t<f.t0+f.d);const air=fly.map(f=>({...f,w:where(f,Math.max(t,f.t0))}));
+  const tgt=hint?hint[1]:-1;
+  bolts.forEach((_,i)=>{
+    if(i===tgt||pick>=0&&i!==pick&&bolts[i].length&&room(pick,i)){const a=Lx.at[i],r=Lx.R*1.25,q=i===tgt?.55+.3*Math.sin(t/180):.32;g.fillStyle='#ffe27a';g.globalAlpha=still?.5:q;g.beginPath();g.roundRect(a.x-r,a.y-a.top-Lx.h*1.4,r*2,a.top+Lx.h*1.4+r*K+5,r*.6);g.fill();g.globalAlpha=1}
+    drawBolt(g,i,t,air)});
+  for(const f of air)if(f.w.on===undefined)drawNut(g,COL[f.c],spin(f.w.s),0,f.w.x,f.w.y,0);
+  sparks=sparks.filter(s=>t-s.t<700);for(const s of sparks){const q=(t-s.t)/1000;g.globalAlpha=1-q/.7;g.fillStyle=s.c;g.beginPath();g.arc(s.x+s.vx*q,s.y+s.vy*q+260*q*q,3.2,0,7);g.fill()}g.globalAlpha=1;
+  if(fly.length||sparks.length||hint&&!still||bolts.some(b=>b.some(u=>u.pop&&t-u.pop<420))||Object.values(caps).some(c=>t<c+320))kick();
+}
+function layout(){
+  const W=innerWidth,H=innerHeight,st=$('stage').getBoundingClientRect(),n=cap.length,ps=G.posts,tall=n-ps;D=Math.min(3,devicePixelRatio||1);
+  const ledge=ps?0:44,side=14,box=st.height-ledge;let best=null;
+  // posts stand on the toolbox lid, so they need their own strip
+  for(const rows of[1,2]){const per=Math.ceil(tall/rows),pitch=Math.min((W-side*2)/per,96);let R=Math.min(pitch*.53,38);
+    for(let k=0;k<3;k++){const u=G.big*NUTS,rh=box/rows;let h=ps?(box-rows*(R*K*2+22)-R*K*2-20)/(rows*(u+2.4)+NUTS+2.6):(rh-R*K*2-22)/(u+2.4);h=Math.min(h,R*.42);R=Math.min(R,h*3.6);var q={rows,per,pitch,R,h}}
+    if(!best||q.R*q.h>best.R*best.h)best=q}
+  const{rows,per,pitch,R,h}=best,rodH=(G.big*NUTS+1)*h,postH=ps?(NUTS+2.6)*h+R*K*2+20:ledge,rowH=(st.height-postH)/rows,at=[];
+  const need=rodH+h*1.4+R*K*2+22,gap=Math.min(rowH-need,34),tot=rows*(need+gap),y0=st.top+Math.max(0,(st.height-postH-tot)/2);Lx={W,H,R,h,lift:h*1.25,at,planks:[]};
+  const talls=[];cap.forEach((c,i)=>{if(c===G.big)talls.push(i)});
+  talls.forEach((i,k)=>{const r=k/per|0,m=r===rows-1?tall-per*(rows-1):per,p=Math.min(pitch*1.12,(W-side*2)/per);at[i]={x:W/2+((k%per)-(m-1)/2)*p,y:y0+(r+1)*(need+gap)-R*K-16,top:rodH,w:p}});
+  for(let r=0;r<rows;r++)Lx.planks.push(y0+(r+1)*(need+gap)-R*K-16);
+  let k=0;cap.forEach((c,i)=>{if(c!==G.big){at[i]={x:W-side-18-R-(ps-1-k)*R*2.7,y:st.bottom-R*K-7,top:(NUTS+1)*h,w:R*2.6};if(W>700)at[i].x=W/2+pitch*per/2-R-(ps-1-k)*R*2.7;k++}});
+  $('say').style.width=(ps?Math.min(...cap.map((c,i)=>c===G.big?1e9:at[i].x))-R*1.4-24:W-32)+'px';
+  for(const c of[cv,fc]){c.width=W*D;c.height=H*D}
+  dress();wall(st);pads(st);words();kick();
+}
+function wall(st){ // garage pegboard, hanging tools, shelves
+  const g=g0,{W,H,R,planks}=Lx;g.setTransform(D,0,0,D,0,0);
+  let r=g.createRadialGradient(W*.3,H*.12,20,W*.4,H*.35,Math.max(W,H)*.95);r.addColorStop(0,'#2d7f88');r.addColorStop(.5,'#1b565f');r.addColorStop(1,'#0c2c33');g.fillStyle=r;g.fillRect(0,0,W,H);
+  for(let y=11;y<H;y+=24)for(let x=W/2%24;x<W;x+=24){g.fillStyle='#ffffff14';g.beginPath();g.arc(x,y+1,2.6,0,7);g.fill();g.fillStyle='#07191d99';g.beginPath();g.arc(x,y,2.3,0,7);g.fill()}
+  // painted outlines where the tools hang
+  const wrench=new Path2D('M-9-95a20 20 0 1 0 18 0v18l-9 6-9-6zM-8-58h16l3 120h-22zM0 62a19 19 0 1 0 .1 0zM0 72a9 9 0 1 1-.1 0z'),driver=new Path2D('M-9-90q9-8 18 0l3 52-7 8h-10l-7-8zM-3-30h6v88l-3 10-3-10z');
+  [[wrench,W*.12,.5,1.5,-.12],[driver,W*.86,.42,1.6,.1],[wrench,W*.62,.3,1.2,.5]].forEach(([p,x,y,s,a])=>{g.save();g.translate(x,H*y);g.rotate(a);g.scale(s,s);g.fillStyle='#ffffff0d';g.fill(p,'evenodd');g.restore()});
+  for(const y of planks){const t=y-R*K-4,b=y+R*K+6;let s=g.createLinearGradient(0,b+12,0,b+46);s.addColorStop(0,'#04101399');s.addColorStop(1,'#04101300');g.fillStyle=s;g.fillRect(0,b+12,W,34);
+    s=g.createLinearGradient(0,t,0,b);s.addColorStop(0,'#a9713c');s.addColorStop(1,'#d59a58');g.fillStyle=s;g.fillRect(0,t,W,b-t);
+    g.strokeStyle='#6b401f40';g.lineWidth=1;for(let k=1;k<4;k++){g.beginPath();for(let x=0;x<=W;x+=20)g.lineTo(x,t+(b-t)*k/4+Math.sin(x/47+k*2+y)*1.6);g.stroke()}
+    s=g.createLinearGradient(0,b,0,b+12);s.addColorStop(0,'#8a5427');s.addColorStop(1,'#5b3315');g.fillStyle=s;g.fillRect(0,b,W,12);g.fillStyle='#f0c286';g.fillRect(0,b,W,1.5);
+    Lx.at.forEach(a=>{if(Math.abs(a.y-y)<1){g.fillStyle='#2b140655';g.beginPath();g.ellipse(a.x+R*.35,a.y+5,R*1.35,R*K*1.25,0,0,7);g.fill()}})}
+  const lid=g.createLinearGradient(0,st.bottom-26,0,st.bottom);lid.addColorStop(0,'#7d1611');lid.addColorStop(1,'#c53229');if(G.posts){const q=R*K*2+16;g.fillStyle='#04101355';g.fillRect(0,st.bottom-q-6,W,6);g.fillStyle=lid;g.fillRect(0,st.bottom-q,W,q+4)}
+}
+function pads(st){ // real controls over the canvas: iPhones only give a tap you can feel on a switch
+  const p=$('pads'),sw=hasSwitch&&S.feel,had=[...p.children].indexOf(document.activeElement);p.textContent='';
+  Lx.at.forEach((a,i)=>{const e=document.createElement(sw?'input':'button');if(sw){e.type='checkbox';e.setAttribute('switch','')}e.id='bolt'+i;
+    const w=Math.max(44,a.w),t=a.y-a.top-Lx.h*2,h=a.top+Lx.h*2+Lx.R*K+16;Object.assign(e.style,{left:a.x-w/2+'px',top:t-st.top+'px',width:w+'px',height:h+'px'});
+    e.onclick=()=>tap(i);p.append(e)});if(had>=0)p.children[had]?.focus();
+}
+
+// ---- Buttons ----
+const shut=()=>{$('help').hidden=$('menu').hidden=true};
+const menu=()=>{$('stat').textContent=S.done?`${S.done} solved so far. Every level number is always the same puzzle, and they get harder as you go.`:'Every level number is always the same puzzle, and they get harder as you go.';$('lvIn').value=S.lv;$('tSound').textContent='Sound: '+(S.sound?'on':'off');$('tFeel').textContent='Tap feel: '+(S.feel?'on':'off');$('tFeel').hidden=!canFeel;$('menu').hidden=false};
+const on=(id,f)=>$(id).onclick=f;
+on('bUndo',undo);on('bHint',doHint);on('bAdd',add);on('bAgain',again);on('bNext',()=>play(S.lv+1));on('bHelp',()=>{$('help').hidden=false});on('bMenu',menu);
+on('bDown',()=>{$('lvIn').value=Math.max(1,$('lvIn').value-1)});on('bUp',()=>{$('lvIn').value=+$('lvIn').value+1});
+on('bGo',()=>{const l=Math.round(+$('lvIn').value)||S.lv;shut();if(l!==S.lv||S.won)play(l)});$('lvIn').onkeydown=e=>{if(e.key==='Enter')$('bGo').click()};
+on('tSound',()=>{S.sound=!S.sound;wake();save();menu()});on('tFeel',()=>{S.feel=!S.feel;save();menu();pads($('stage').getBoundingClientRect());words()});
+document.querySelectorAll('[data-shut]').forEach(b=>b.onclick=shut);
+for(const id of['help','menu'])$(id).addEventListener('click',e=>{if(e.target===$(id))shut()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){shut();pick=-1;hint=null;words();kick()}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo()}});
+for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+addEventListener('pagehide',push);document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else kick()});
+function start(kept){
+  let mine=null;try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
+  for(const s of[mine,kept])if(good(s))S=S.t?merge(S,s):s;
+  load();const ro=new ResizeObserver(()=>{if(Lx.W!==innerWidth||Lx.H!==innerHeight){hush();layout()}});ro.observe(document.documentElement);
+  document.fonts?.ready.then(()=>{layout()});link();
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+<script>navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>

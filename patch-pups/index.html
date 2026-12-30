@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patch Pups</title>
+<meta name="claude:search" content="Patch Pups is a one-player logic puzzle for a phone. The board is a patchwork quilt, and you settle one sleeping dog in every row, column and colored patch with no two dogs touching. Tap to stitch a cross, tap again for a dog, with wrong marks flagged right away, hints, auto cross, undo, a timer and points. It belongs to the same family as star battle and queens puzzles.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>@font-face{font-family:'Grandstander';font-weight:600;font-display:swap;src:url(g6.woff2) format('woff2')}@font-face{font-family:'Grandstander';font-weight:800;font-display:swap;src:url(g8.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:light dark;--ground:light-dark(#6d2348,#45152e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#6d2348;background:var(--ground)}
+body,#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;font-family:Grandstander,"Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[data-act]{cursor:pointer;outline:none}
+[data-act]:focus-visible .face{stroke:#fff;stroke-width:4}
+[data-act][role]:active,.down{transform:translateY(2px)}
+[data-act]:active .face,.down .face{opacity:.8}
+#pads{position:fixed;inset:0;pointer-events:none}
+#pads input{position:absolute;margin:0;opacity:.001;pointer-events:auto;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pop,.wag,.beat{transform-box:fill-box;transform-origin:50% 60%}
+.pop{animation:pop .28s ease-out}
+.wag{animation:wag .32s ease-in-out}
+.beat{animation:beat 1.1s ease-in-out infinite}
+.rise{animation:rise .25s ease-out}
+@keyframes pop{0%{transform:scale(.3)}65%{transform:scale(1.15)}}
+@keyframes wag{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes beat{50%{opacity:.45}}
+@keyframes rise{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop,.wag,.beat,.rise{animation:none}}
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6d2348"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Patch Pups"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<svg id="game" role="application" aria-label="Patch Pups board. Arrow keys move, space stitches a cross, D places a dog."></svg>
+<div id="pads"></div>
+<div id="say" aria-live="polite"></div>
+<script>
+{
+//CORE: puzzle maker, solver and hint logic. No page access in here.
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const near=(N,a,b)=>Math.abs((a/N|0)-(b/N|0))<2&&Math.abs(a%N-b%N)<2;
+const sees=(N,g,a,b)=>a!==b&&((a/N|0)===(b/N|0)||a%N===b%N||g[a]===g[b]||near(N,a,b));
+const sides=(N,i)=>{const o=[];if(i>=N)o.push(i-N);if(i<N*N-N)o.push(i+N);if(i%N)o.push(i-1);if(i%N<N-1)o.push(i+1);return o};
+
+// Every answer to a board, stopping at max. Goes row by row.
+function answers(N,g,max=2){
+  const out=[],pick=[];
+  (function row(r,cols,regs,last){
+    if(r===N){out.push(pick.map((c,i)=>i*N+c));return}
+    for(let c=0;c<N&&out.length<max;c++){
+      const k=g[r*N+c];
+      if(cols>>c&1||regs>>k&1||Math.abs(c-last)<2)continue;
+      pick[r]=c;row(r+1,cols|1<<c,regs|1<<k,c);
+    }
+  })(0,0,0,-9);
+  return out;
+}
+function joined(N,g,k,skip){ // is patch k still in one piece without square skip?
+  const all=[];for(let i=0;i<N*N;i++)if(g[i]===k&&i!==skip)all.push(i);
+  if(!all.length)return false;
+  const seen=new Set([all[0]]),q=[all[0]];
+  while(q.length)for(const j of sides(N,q.pop()))if(g[j]===k&&j!==skip&&!seen.has(j)){seen.add(j);q.push(j)}
+  return seen.size===all.length;
+}
+// Rows, columns, patches as lists of squares.
+const units=(N,g)=>{const u=Array.from({length:3*N},()=>[]);for(let i=0;i<N*N;i++){u[i/N|0].push(i);u[N+i%N].push(i);u[2*N+g[i]].push(i)}return u};
+const combos=(a,k)=>k?a.flatMap((x,i)=>combos(a.slice(i+1),k-1).map(r=>[x,...r])):[[]];
+
+// The next thing that can be worked out. open[i]=1 where a dog could still go; dogs=placed squares.
+function deduce(N,g,open,dogs){
+  const U=units(N,g),full=U.map(u=>u.some(i=>dogs.includes(i))),left=U.map(u=>u.filter(i=>open[i]));
+  const live=[];for(let u=0;u<3*N;u++)if(!full[u])live.push(u);
+  if(live.some(u=>!left[u].length))return{kind:'stuck'};
+  const pats=live.filter(u=>u>=2*N),rows=live.filter(u=>u<N),cols=live.filter(u=>u>=N&&u<2*N);
+  for(const u of[...pats,...rows,...cols])if(left[u].length===1)return{kind:'only',u:[u],put:left[u][0]};
+  const box=k=>{
+    for(const[lines,at]of[[rows,i=>i/N|0],[cols,i=>N+i%N]]){
+      for(const ps of combos(pats,k)){
+        const L=new Set(ps.flatMap(p=>left[p].map(at)));
+        if(L.size===k){const cut=[...L].flatMap(l=>left[l]).filter(i=>!ps.includes(2*N+g[i]));if(cut.length)return{kind:'in',u:ps,to:[...L],cut}}
+      }
+      for(const ls of combos(lines,k)){
+        const P=new Set(ls.flatMap(l=>left[l].map(i=>2*N+g[i])));
+        if(P.size===k){const cut=[...P].flatMap(p=>left[p]).filter(i=>!ls.includes(at(i)));if(cut.length)return{kind:'in',u:ls,to:[...P],cut}}
+      }
+    }
+  };
+  let h=box(1);if(h)return h;
+  for(const u of live){
+    const cut=[];for(let i=0;i<N*N;i++)if(open[i]&&!U[u].includes(i)&&left[u].every(j=>sees(N,g,i,j)))cut.push(i);
+    if(cut.length)return{kind:'room',u:[u],cut};
+  }
+  return box(2)||box(3)||null;
+}
+// Can it be finished by reasoning alone, with no guessing? Returns steps used, or 0.
+function reason(N,g){
+  const open=new Uint8Array(N*N).fill(1),dogs=[];let n=0;
+  while(dogs.length<N){
+    const d=deduce(N,g,open,dogs);n++;
+    if(!d||d.kind==='stuck')return 0;
+    if(d.kind==='only'){dogs.push(d.put);for(let i=0;i<N*N;i++)if(i===d.put||sees(N,g,i,d.put))open[i]=0}
+    else for(const i of d.cut)open[i]=0;
+  }
+  return n;
+}
+// Quilt number n at size N. Always the same board for the same number.
+function make(N,n){
+  const R=rng(Math.imul(N,7919)^Math.imul(n,104729)),r=k=>R()*k|0;
+  for(let go=1;;go++){
+    const dog=[];
+    for(let y=0,tries=0;y<N;){
+      const can=[];for(let c=0;c<N;c++)if(!dog.includes(c)&&(y===0||Math.abs(c-dog[y-1])>1))can.push(c);
+      if(!can.length){dog.length=0;y=0;if(++tries>999)break;continue}
+      dog[y++]=can[r(can.length)];
+    }
+    const sol=dog.map((c,y)=>y*N+c),g=new Array(N*N).fill(-1),pull=sol.map(()=>1+r(6));
+    sol.forEach((i,k)=>g[i]=k);
+    for(let free=N*N-N;free;){
+      const edge=[];for(let i=0;i<N*N;i++)if(g[i]<0)for(const j of sides(N,i))if(g[j]>=0)for(let w=0;w<pull[g[j]];w++)edge.push([i,g[j]]);
+      const[i,k]=edge[r(edge.length)];g[i]=k;free--;
+    }
+    // Move one square at a time until every other answer is broken.
+    let ok=false;
+    for(let t=0;t<60;t++){
+      const alt=answers(N,g,2).find(a=>a.some((x,i)=>x!==sol[i]));
+      if(!alt){ok=true;break}
+      const moves=[];
+      for(const x of alt)if(!sol.includes(x))for(const j of sides(N,x))if(g[j]!==g[x]&&joined(N,g,g[x],x))moves.push([x,g[j]]);
+      if(!moves.length)break;
+      const[x,k]=moves[r(moves.length)];g[x]=k;
+    }
+    // Skip dull boards: more than one patch of a single square gives too much away.
+    if(!ok||sol.filter((i,k)=>!g.some((p,j)=>p===k&&j!==i)).length>1)continue;
+    const steps=reason(N,g);
+    if(steps){
+      const ids=[...Array(9).keys()];for(let i=8;i;i--){const j=r(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}
+      return{N,n,g,sol,dye:ids.slice(0,N),steps,go};
+    }
+  }
+}
+//END
+// ---- Look ----
+const INK='#33122a',BUTTER='#ffe08f',PAPER='#fff6e4',CORAL='#ff6b4a';
+// name, cloth, ink used for crosses on it, pattern printed on it (12 by 12 tile)
+const DYES=[
+ ['pink','#f58fb0',INK,'<circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="9" r="1.5"/>'],
+ ['gold','#f4b43a',INK,'<path d="M0 0h6v12H0z"/>'],
+ ['green','#8ccb6b',INK,'<path d="M0 0h6v6H0zM6 6h6v6H6z"/>'],
+ ['sky blue','#83cdf3',INK,'<path d="M0 3h12v1.6H0zM0 9h12v1.6H0z"/>'],
+ ['teal','#1f918b','#fff','<path d="M6 2l4 4-4 4-4-4z"/>'],
+ ['navy','#3f4f9f','#fff','<path d="M5.2 3h1.6v2.2H9v1.6H6.8V9H5.2V6.8H3V5.2h2.2z"/>'],
+ ['lilac','#c6a2ea',INK,'<path d="M-1 7l8-8M-1 13L13-1M5 13l8-8" stroke="#fff" stroke-width="2"/>'],
+ ['red','#dd4a38','#fff','<circle cx="6" cy="6" r="2.6"/>'],
+ ['white','#fbf0dc',INK,'<path d="M0 0h2v12H0zM0 0h12v2H0z" fill="#d9a77d"/>']];
+// The pup, drawn in a 100 by 100 box. mood: nap, awake or grump.
+function pup(mood){
+  const o=`stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const eyes=mood==='nap'
+    ?`<path d="M29 53q6 6 12 0M59 53q6 6 12 0" fill="none" ${o}/>`
+    :`<ellipse cx="35" cy="52" rx="5.5" ry="6.5" fill="${INK}"/><ellipse cx="65" cy="52" rx="5.5" ry="6.5" fill="${INK}"/><circle cx="37" cy="49.5" r="2" fill="#fff"/><circle cx="67" cy="49.5" r="2" fill="#fff"/>`
+     +(mood==='grump'?`<path d="M27 41l13 4M73 41l-13 4" fill="none" ${o}/>`:'');
+  const mouth=mood==='awake'
+    ?`<path d="M43 74h14v7a7 7 0 0 1-14 0z" fill="#ff7f8d" ${o}/><path d="M36 71q7 6 14 0q7 6 14 0" fill="none" ${o}/>`
+    :mood==='grump'?`<path d="M42 77q8-7 16 0" fill="none" ${o}/>`:`<path d="M41 72q5 5 9 0q4 5 9 0" fill="none" ${o}/>`;
+  return `<path d="M50 17C76 17 87 36 87 56C87 78 71 88 50 88C29 88 13 78 13 56C13 36 24 17 50 17Z" fill="#fffaf0" ${o}/>
+<path d="M54 19.5C74 20 84.500 36 84.700 54C83 66 73 69 64 66C53 62 50 44 54 19.500Z" fill="#c98046"/>
+<path d="M50 58C61 58 68 65 68 74C68 82 60 86 50 86C40 86 32 82 32 74C32 65 39 58 50 58Z" fill="#fffaf0"/>
+<path d="M30 20C16 13 4 26 4 45C4 60 11 70 19 67C27 63 23 45 33 32C38 25 36 22 30 20Z" fill="#8a4b2a" ${o}/>
+<path d="M70 20C84 13 96 26 96 45C96 60 89 70 81 67C73 63 77 45 67 32C62 25 64 22 70 20Z" fill="#8a4b2a" ${o}/>
+<path d="M27 22C17 18 9 28 8.500 42C13 30 19 25 30 25ZM73 22C83 18 91 28 91.500 42C87 30 81 25 70 25Z" fill="#b06b40"/>
+${eyes}${mouth}<path d="M41 62Q50 57 59 62Q59 71 50 72Q41 71 41 62Z" fill="${INK}"/><path d="M46 63.500q4-2 8 0" stroke="#fff" stroke-width="2.500" stroke-linecap="round" fill="none" opacity=".7"/>`;
+}
+const PAWS=`<g stroke="${INK}" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round" fill="#fffaf0"><path d="M14 83h26a8 8 0 0 1 0 17H18a9 9 0 0 1-4-17zM60 83h26a9 9 0 0 1-4 17H60a8 8 0 0 1 0-17z"/><path d="M24 93v7M32 93v7M68 93v7M76 93v7"/></g>`;
+const DEFS='<defs>'+DYES.map((d,i)=>`<pattern id="p${i}" width="12" height="12" patternUnits="userSpaceOnUse"><g fill="#fff">${d[3]}</g></pattern>`).join('')
+ +['nap','awake','grump'].map(m=>`<symbol id="${m}" viewBox="0 6 100 92">${pup(m)}</symbol>`).join('')
+ // the big pup lying along the top hem of the quilt
+ +['nap','awake'].map(m=>`<symbol id="big-${m}" viewBox="0 0 150 100"><path d="M70 96C66 52 88 36 114 42C138 48 144 74 138 97Z" fill="#fffaf0" stroke="${INK}" stroke-width="4.500"/><path d="M104 43C124 41 139 56 139 76C126 78 108 66 104 43Z" fill="#c98046"/><path d="M136 82C148 78 150 64 143 56" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/><path d="M136 82C148 78 150 64 143 56" fill="none" stroke="#8a4b2a" stroke-width="5.500" stroke-linecap="round"/><g transform="translate(2)">${PAWS}<g transform="translate(5 2) scale(.9)">${pup(m)}</g></g></symbol>`).join('')+'</defs>';
+const ICON={ // drawn in a 32 by 32 box
+ hint:'<path d="M13.500 4a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM20 20l8 8"/><path d="M10.500 10.500q1-2.500 3.500-2.500t3 2.300q0 1.700-3 3M14 16.800v.2" stroke-width="2.500"/>',
+ auto:'<path d="M4 6l9 9M13 6l-9 9" /><path d="M28 4L15 25l-3 4 1-5z" fill="currentColor"/><path d="M26 8q6 8-1 12t-3 9" stroke-width="2"/>',
+ find:'<g fill="currentColor" stroke="none"><ellipse cx="8" cy="13" rx="3" ry="4"/><ellipse cx="13.500" cy="7.500" rx="3" ry="4.200"/><ellipse cx="20" cy="7.500" rx="3" ry="4.200"/><ellipse cx="25" cy="13" rx="3" ry="4"/><path d="M16.500 14c5 0 8.500 5 8.500 9c0 4-4.500 4.500-8.500 3.500C12.500 27.500 8 27 8 23c0-4 3.500-9 8.500-9z"/></g>',
+ undo:'<path d="M10 5L4 11l6 6M4.500 11H18a8.500 8.500 0 0 1 0 17h-7"/>',
+ help:'<path d="M10.500 11.500Q11 6 16.500 6T22 11.300Q22 15 16.300 17.500V20M16.300 26v.2" stroke-width="4"/>',
+ menu:'<path d="M6 9h20M6 16h20M6 23h20" stroke-width="4"/>'};
+
+// ---- Saved state ----
+const SIZES=[6,7,8,9],BASE={6:60,7:100,8:150,9:200},KEY='patch-pups-1';
+const fresh=(N,n)=>({n,m:'.'.repeat(N*N),u:[],s:0,cost:0,done:false,won:0});
+const blankState=()=>({v:1,t:0,size:9,auto:false,score:0,solved:{6:0,7:0,8:0,9:0},best:{6:0,7:0,8:0,9:0},g:{6:fresh(6,1),7:fresh(7,1),8:fresh(8,1),9:fresh(9,1)}});
+const good=s=>s&&s.v===1&&SIZES.includes(s.size)&&SIZES.every(N=>s.g?.[N]?.n>0&&typeof s.g[N].m==='string'&&s.g[N].m.length===N*N&&Array.isArray(s.g[N].u)&&s.solved&&s.best);
+let S=blankState();
+// Two copies (this phone, saved online): keep whichever is further along at each size.
+function merge(a,b){
+  const [hi,lo]=b.t>a.t?[b,a]:[a,b],o=JSON.parse(JSON.stringify(hi));
+  for(const N of SIZES){
+    if(lo.g[N].n>o.g[N].n||lo.g[N].n===o.g[N].n&&lo.g[N].s>o.g[N].s)o.g[N]=JSON.parse(JSON.stringify(lo.g[N]));
+    o.solved[N]=Math.max(a.solved[N],b.solved[N]);
+    o.best[N]=Math.min(a.best[N]||1e9,b.best[N]||1e9)%1e9;
+  }
+  o.score=Math.max(a.score,b.score);return o;
+}
+let cloud=null,wait=0,busy=false,again=false;
+async function push(){
+  clearTimeout(wait);wait=0;if(!cloud)return;if(busy){again=true;return}
+  busy=true;try{await cloud.set(JSON.parse(JSON.stringify(S)))}catch{}
+  busy=false;if(again){again=false;push()}
+}
+function save(){
+  S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+  if(cloud&&!wait)wait=setTimeout(push,2500);
+}
+async function link(){
+  try{
+    const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const doc=db.doc('data/users/'+id+'/save'),snap=await doc.get();
+    if(!snap.exists&&snap.metadata?.fromCache)return;
+    if(snap.exists&&good(snap.data())){S=merge(S,snap.data());hint=null;load()}
+    cloud=doc;if(S.t)push();
+  }catch{}
+}
+
+// ---- Game ----
+let P,G,hint=null,sheet='',cur=-1,fresh1=-1,L={};
+const at=i=>G.m[i],dogs=()=>[...G.m].flatMap((c,i)=>c==='d'?[i]:[]);
+const patch=k=>DYES[P.dye[k]][0];
+function load(){G=S.g[S.size];P=make(S.size,G.n);hint=null;fresh1=-1;settle(-1);seen=new Set();layout()}
+const ruled=()=>{const D=dogs(),o=new Uint8Array(P.N**2);for(let i=0;i<o.length;i++)if(at(i)==='.'&&D.some(d=>sees(P.N,P.g,d,i)))o[i]=1;return o};
+function clashes(){const D=dogs(),bad=new Set();let why='';
+  D.forEach((a,x)=>D.slice(x+1).forEach(b=>{if(!sees(P.N,P.g,a,b))return;bad.add(a).add(b);
+    why=(a/P.N|0)===(b/P.N|0)?'share a row':a%P.N===b%P.N?'share a column':P.g[a]===P.g[b]?`share the ${patch(P.g[a])} patch`:'are touching'}));
+  return{bad,why}}
+// Marks that don't fit the answer. A fresh single cross gets a moment first, since a dog is two taps.
+let pend=-1,pendT=0,seen=new Set();
+const checking=()=>S.check!==false;
+const wrong=()=>new Set(!checking()||G.done?[]:[...G.m].flatMap((c,i)=>i!==pend&&(c==='x'&&P.sol.includes(i)||c==='d'&&!P.sol.includes(i))?[i]:[]));
+const settle=i=>{clearTimeout(pendT);pend=i;if(i>=0)pendT=setTimeout(()=>{pend=-1;if(wrong().size)paint()},650)};
+const put=(m,i,c)=>m.slice(0,i)+c+m.slice(i+1);
+function change(m,keep){ // every move goes through here
+  if(m===G.m||G.done)return;
+  if(!keep){G.u.push(G.m);if(G.u.length>40)G.u.shift()}
+  G.m=m;hint=null;if(pend>=0&&pend!==fresh1)settle(-1);
+  if(dogs().length===P.N&&!clashes().bad.size)win();
+  save();paint();
+}
+function win(){
+  G.done=true;G.u=[];G.won=Math.max(10,BASE[P.N]-G.cost);S.score+=G.won;S.solved[P.N]++;
+  G.record=G.s>0&&(!S.best[P.N]||G.s<S.best[P.N]);if(G.record)S.best[P.N]=G.s;
+  const g=G;setTimeout(()=>{if(G===g&&!sheet){sheet='win';paint()}},reduced?100:1100);
+}
+function tap(i){
+  if(G.done){sheet='win';paint();return}
+  const c=at(i),to=c==='d'?'.':c==='x'||(S.auto&&ruled()[i])?'d':'x';fresh1=i;settle(to==='x'?i:-1);
+  change(put(G.m,i,to));
+}
+function dogAt(i){if(G.done)return;fresh1=i;settle(-1);change(put(G.m,i,at(i)==='d'?'.':'d'))}
+function next(){S.g[S.size]=fresh(S.size,G.n+1);sheet='';save();load()}
+const names=(us,and='and')=>{const N=P.N,r=us.filter(u=>u<N),c=us.filter(u=>u>=N&&u<2*N),p=us.filter(u=>u>=2*N);
+  const list=a=>a.length<2?a[0]:a.slice(0,-1).join(', ')+' '+and+' '+a.at(-1);
+  if(p.length)return`the ${list(p.map(u=>patch(u-2*N)))} patch${p.length>1?'es':''}`;
+  if(r.length)return`row${r.length>1?'s':''} ${list(r.map(u=>u+1))}`;
+  return`column${c.length>1?'s':''} ${list(c.map(u=>u-N+1))}`};
+const Cap=s=>s[0].toUpperCase()+s.slice(1);
+function findHint(){
+  const D=dogs(),off=D.filter(i=>!P.sol.includes(i));
+  if(off.length)return{text:'This dog is on the wrong square. Lift it off and look again.',cells:[off[0]],to:'.',go:'Lift it'};
+  const hid=P.sol.filter(i=>at(i)==='x');
+  if(hid.length)return{text:'One cross is covering a square that needs a dog. Unpick this one.',cells:[hid[0]],to:'.',go:'Unpick'};
+  const r=ruled(),open=Uint8Array.from(G.m,(c,i)=>c==='.'&&!r[i]?1:0),d=deduce(P.N,P.g,open,D),U=units(P.N,P.g);
+  if(!d||d.kind==='stuck'){const i=P.sol.find(i=>at(i)!=='d');return{text:'This one takes a long look ahead. A dog goes here.',cells:[i],to:'d',go:'Place it'}}
+  const zone=[...new Set([...d.u,...(d.to||[])].flatMap(u=>U[u]))],w=names(d.u);
+  if(d.kind==='only')return{text:`${Cap(w)} has only one open square left, so its dog goes here.`,cells:[d.put],zone:U[d.u[0]],to:'d',go:'Place it'};
+  if(d.kind==='room')return{text:`A dog on ${d.cut.length>1?'any of these squares':'this square'} would leave ${w} with no room. Cross ${d.cut.length>1?'them':'it'} off.`,cells:d.cut,zone:U[d.u[0]],to:'x',go:'Cross off'};
+  const many=d.u.length>1;
+  return{text:d.u[0]>=2*P.N
+    ?`${Cap(w)} only ${many?'fit':'fits'} in ${names(d.to)}, so no other patch can use ${many?'those '+(d.to[0]<P.N?'rows':'columns'):'that '+(d.to[0]<P.N?'row':'column')}.`
+    :`${Cap(w)} only ${many?'have':'has'} room in ${names(d.to)}, so cross off the rest of ${many?'those patches':'that patch'}.`,
+    cells:d.cut,zone,to:'x',go:'Cross off'};
+}
+const act={
+  hint(){if(G.done)return;if(hint){hint=null;return paint()}hint=findHint();if(G.paid!==G.m){G.cost+=10;G.paid=G.m}save();paint()},
+  go(){if(!hint)return;const h=hint;let m=G.m;for(const i of h.cells)m=put(m,i,h.to);fresh1=h.cells[0];change(m)},
+  auto(){S.auto=!S.auto;save();paint()},
+  check(){S.check=!checking();seen=new Set();save();paint()},feel(){S.feel=!feeling();save();paint()},
+  find(){if(G.done)return;const i=P.sol.find((i,y)=>at(i)!=='d');if(i===undefined)return;
+    // Any dog that clashes with the right square is itself wrong, so lift it.
+    let m=G.m;dogs().forEach(d=>{if(sees(P.N,P.g,d,i))m=put(m,d,'.')});G.cost+=25;fresh1=i;change(put(m,i,'d'))},
+  undo(){if(!G.u.length||G.done)return;fresh1=-1;change(G.u.pop(),true)},
+  help(){sheet='help';paint()},menu(){sheet='menu';paint()},shut(){sheet='';paint()},
+  next,again(){const n=G.n;S.g[S.size]=fresh(S.size,n);sheet='';save();load()},
+  clear(){sheet='';fresh1=-1;if(G.done)return act.again();change('.'.repeat(P.N**2));paint()}
+};
+for(const N of SIZES)act['size'+N]=()=>{S.size=N;save();load();sheet='menu';paint()};
+
+// ---- Drawing ----
+const svg=document.getElementById('game'),say=document.getElementById('say');
+const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const pen=document.createElement('canvas').getContext?.('2d');
+const wide=(s,z,w)=>{if(!pen)return s.length*z*.56;pen.font=`${w} ${z}px Grandstander,"Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif`;return pen.measureText(s).width};
+const T=(x,y,s,z=16,w=600,f='#fff',a='start',more='')=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${a}" ${more}>${esc(s)}</text>`;
+function lines(s,z,w,max){const o=[''];for(const k of s.split(' ')){const t=o.at(-1)?o.at(-1)+' '+k:k;if(wide(t,z,w)>max&&o.at(-1))o.push(k);else o[o.length-1]=t}return o}
+const para=(x,y,s,z,max,f,lh=z*1.28,a='start',w=600)=>{const l=lines(s,z,w,max);return{n:l.length,h:l.length*lh,s:l.map((t,i)=>T(x,y+i*lh,t,z,w,f,a)).join('')}};
+const box=(x,y,w,h,r,f,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${more}/>`;
+const btn=(id,x,y,w,h,inner,f=BUTTER,label='',more='')=>`<g data-act="${id}" role="button" tabindex="0" aria-label="${esc(label)}" ${more}>${box(x,y+3,w,h,14,INK,'opacity=".45"')}${box(x,y,w,h,14,f,'class="face"')}${inner}</g>`;
+const wordBtn=(id,x,y,w,h,s,f=BUTTER,c=INK,z=17)=>btn(id,x,y,w,h,T(x+w/2,y+h/2+z*.3,s,z,800,c,'middle'),f,s);
+const tog=(id,x,y,w,s,on)=>btn(id,x,y,w,46,T(x+w/2,y+28,`${s}: ${on?'on':'off'}`,14.5,800,INK,'middle'),on?BUTTER:'#e3d6c4',s,`aria-pressed="${on}"`);
+const icon=(k,x,y,z,c=INK)=>`<g transform="translate(${x} ${y}) scale(${z/32})" color="${c}" fill="none" stroke="${c}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g>`;
+const clock=s=>`${s/60|0}:${String(s%60).padStart(2,'0')}`;
+const num=n=>n.toLocaleString('en-US');
+
+function layout(){
+  const W=document.documentElement.clientWidth||innerWidth,H=document.documentElement.clientHeight||innerHeight;
+  const side=W>H*1.15&&W>560,m=W<340?8:10;
+  L={W,H,side,head:50,track:46,msg:68,tool:70};
+  if(side){
+    L.pup=H>=480;const room=L.pup?60:14;L.B=Math.min(H-room-18,W*.56,680);L.C=Math.min(W-L.B-m*4,360);L.cols=L.C>=300?4:2;
+    const x=(W-L.B-L.C-m*2.5)/2;L.bx=x;L.by=room+(H-room-10-L.B)/2;L.x=x+L.B+m*2.5;
+    const need=L.head+L.track+L.msg+24+(L.cols===4?L.tool:L.tool*2+10),y=Math.max(8,(H-need)/2);
+    L.yh=y;L.yt=y+L.head+6;L.ym=L.yt+L.track+8;L.yb=L.ym+L.msg+12;
+  }else{
+    L.pup=true;L.cols=4;const rest=L.head+L.track+L.msg+L.tool+30;
+    L.B=Math.min(W-m*2,H-rest,680);L.C=Math.max(L.B,Math.min(W-m*2,400));
+    const free=H-rest-L.B,g=Math.min(free/5,22),top=Math.max(4,(free-g*4)/3);
+    L.x=(W-L.C)/2;L.bx=(W-L.B)/2;L.yh=top;L.yt=L.yh+L.head+g+4;L.by=L.yt+L.track;L.ym=L.by+L.B+8+g;L.yb=L.ym+L.msg+6+g;
+  }
+  L.e=7;L.c=(L.B-L.e*2)/P.N;L.ox=L.bx+L.e;L.oy=L.by+L.e;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=DEFS+quilt()+['marks','top','tools','sheet'].map(k=>`<g id="${k}"></g>`).join('');
+  paint();
+}
+const X=i=>L.ox+i%P.N*L.c,Y=i=>L.oy+(i/P.N|0)*L.c;
+function edge(inSet){ // outline of a set of squares
+  const N=P.N,c=L.c;let d='';
+  for(let i=0;i<N*N;i++){if(!inSet(i))continue;const x=X(i),y=Y(i),r=i/N|0,k=i%N;
+    if(!r||!inSet(i-N))d+=`M${x} ${y}h${c}`;if(r===N-1||!inSet(i+N))d+=`M${x} ${y+c}h${c}`;
+    if(!k||!inSet(i-1))d+=`M${x} ${y}v${c}`;if(k===N-1||!inSet(i+1))d+=`M${x+c} ${y}v${c}`}
+  return d}
+function quilt(){
+  const{N,g,dye}=P,c=L.c,w=c*N;let s=box(L.bx,L.by+5,L.B,L.B,13,INK,'opacity=".45"')+box(L.bx,L.by,L.B,L.B,13,BUTTER);
+  s+=box(L.bx+3,L.by+3,L.B-6,L.B-6,10,'none',`stroke="${CORAL}" stroke-width="1.800" stroke-dasharray="6 5" stroke-linecap="round"`);
+  for(let k=0;k<N;k++){const d=g.map((p,i)=>p===k?`M${X(i)-.3} ${Y(i)-.3}h${c+.6}v${c+.6}h${-c-.6}z`:'').join('');
+    s+=`<path d="${d}" fill="${DYES[dye[k]][1]}"/><path d="${d}" fill="url(#p${dye[k]})" opacity="${dye[k]===8?.4:.2}"/>`}
+  let thin='',seam='';
+  for(let i=0;i<N*N;i++){
+    if(i%N<N-1){const d=`M${X(i)+c} ${Y(i)}v${c}`;g[i]===g[i+1]?thin+=d:seam+=d}
+    if(i<N*N-N){const d=`M${X(i)} ${Y(i)+c}h${c}`;g[i]===g[i+N]?thin+=d:seam+=d}}
+  s+=`<path d="${thin}" stroke="${INK}" stroke-width="1.200" opacity=".38" fill="none"/>`;
+  s+=`<path d="${seam}" stroke="${INK}" stroke-width="4" stroke-linecap="round" fill="none"/><path d="${seam}" stroke="${BUTTER}" stroke-width="1.300" stroke-dasharray="4 4" fill="none"/>`;
+  return s+box(L.ox,L.oy,w,w,3,'none',`stroke="${INK}" stroke-width="3"`);
+}
+const cross=(i,soft)=>{const c=L.c,r=c*(soft?.13:.19),x=X(i)+c/2,y=Y(i)+c/2,[, ,f]=DYES[P.dye[P.g[i]]];
+  return`<path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}" stroke="${f}" stroke-width="${Math.max(2,c*(soft?.06:.1))}" stroke-linecap="round" opacity="${soft?.5:.9}"/>`};
+function marks(){
+  const N=P.N,c=L.c,off=hint?new Set():wrong(),bad=hint?off:checking()?off:clashes().bad,news=[...off].filter(i=>!seen.has(i)),r=S.auto||hint?ruled():[];let s='';
+  if(!hint){if(news.length)buzz([30,60,30]);seen=off}
+  if(hint){
+    const lit=new Set([...(hint.zone||[]),...hint.cells]);let d='';
+    for(let i=0;i<N*N;i++)if(!lit.has(i))d+=`M${X(i)} ${Y(i)}h${c}v${c}h${-c}z`;
+    s+=`<path d="${d}" fill="${INK}" opacity=".5"/>`;
+  }
+  for(let i=0;i<N*N;i++){
+    const m=at(i),x=X(i),y=Y(i);
+    if(m==='x'&&off.has(i))s+=box(x+2,y+2,c-4,c-4,6,'#fff',`stroke="${CORAL}" stroke-width="4"`)+`<g class="${news.includes(i)?'wag':''}"><path d="M${x+c*.31} ${y+c*.31}l${c*.38} ${c*.38}M${x+c*.69} ${y+c*.31}l${-c*.38} ${c*.38}" stroke="#d2331a" stroke-width="${c*.11}" stroke-linecap="round"/></g>`;
+    else if(m==='x')s+=i===fresh1?`<g class="pop">${cross(i)}</g>`:cross(i);
+    else if(r[i])s+=cross(i,1);
+    if(m==='d'){
+      if(bad.has(i))s+=box(x+2,y+2,c-4,c-4,6,'#fff',`stroke="${CORAL}" stroke-width="4"`);
+      s+=`<g class="${bad.has(i)?(!off.has(i)||news.includes(i)?'wag':''):i===fresh1?'pop':''}"><use href="#${G.done?'awake':bad.has(i)?'grump':'nap'}" x="${x+c*.015}" y="${y+c*.05}" width="${c*.97}" height="${c*.9}"/></g>`;
+    }
+  }
+  if(hint){
+    if(hint.zone)s+=`<path d="${edge(i=>hint.zone.includes(i))}" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+    s+='<g class="beat">'+hint.cells.map(i=>{const x=X(i),y=Y(i);
+      return box(x+3,y+3,c-6,c-6,6,hint.to==='.'?'none':'#fff',`stroke="${CORAL}" stroke-width="4"`)
+       +(hint.to==='d'?`<use href="#nap" x="${x+c*.08}" y="${y+c*.1}" width="${c*.84}" height="${c*.79}" opacity=".75"/>`
+        :hint.to==='x'?`<path d="M${x+c*.32} ${y+c*.32}l${c*.36} ${c*.36}M${x+c*.68} ${y+c*.32}l${-c*.36} ${c*.36}" stroke="${CORAL}" stroke-width="${c*.1}" stroke-linecap="round"/>`:'')}).join('')+'</g>';
+  }
+  if(cur>=0)s+=box(X(cur)+1.5,Y(cur)+1.500,c-3,c-3,5,'none','stroke="#fff" stroke-width="3" stroke-dasharray="7 4"');
+  return s;
+}
+function top(){
+  const{x,C,yh,yt}=L,D=dogs();let s=T(x,yh+26,'Patch Pups',30,800,'#fff');
+  s+=T(x+1,yh+46,`Quilt ${G.n}`,15,600,BUTTER)+T(x+3+wide(`Quilt ${G.n}  `,15,600),yh+46,clock(G.s),15,600,'#fff','start','id="time"');
+  const p=num(S.score)+(S.score===1?' point':' points');s+=T(x+C-104,yh+46,p,15,600,'#fff','end');
+  s+=btn('help',x+C-94,yh+1,44,44,icon('help',x+C-84,yh+11,24,'#fff'),'#ffffff2e','How to play')+btn('menu',x+C-44,yh+1,44,44,icon('menu',x+C-34,yh+11,24,'#fff'),'#ffffff2e','Quilts and sizes');
+  // thread buttons: one per patch, a pup settles on each once that patch has its dog
+  const bw=L.side?0:84+(L.C-L.B)/2,step=Math.min(36,(C-bw-6)/P.N),d=step-4,cy=yt+L.track-d/2-10;
+  for(let k=0;k<P.N;k++){const cx=x+step*k+d/2+1,has=D.some(i=>P.g[i]===k),f=DYES[P.dye[k]][1];
+    s+=`<circle cx="${cx}" cy="${cy}" r="${d/2}" fill="${f}" stroke="${INK}" stroke-width="2"/>`
+     +(has?`<use href="#${G.done?'awake':'nap'}" x="${cx-d*.44}" y="${cy-d*.45}" width="${d*.88}" height="${d*.88}"/>`
+      :`<circle cx="${cx}" cy="${cy}" r="${d*.34}" fill="none" stroke="${INK}" opacity=".3" stroke-width="1.500"/>`+[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${cx+a*d*.11}" cy="${cy+b*d*.11}" r="${d*.06}" fill="${INK}"/>`).join(''))}
+  return s+(!L.pup?'':`<use href="#big-${G.done?'awake':'nap'}" x="${L.bx+L.B-98}" y="${L.by-52}" width="90" height="60"/>`);
+}
+function message(){
+  if(hint)return hint.text;
+  if(G.done)return'Every pup has a spot. Tap the quilt for your score.';
+  const w=[...wrong()];
+  if(w.length>1)return`${w.length} marks are wrong. They have a red outline.`;
+  if(w.length)return at(w[0])==='d'?'Wrong spot. No dog belongs on that square. Tap it to lift it off.':'Wrong mark. That square needs a dog. Tap it to swap the cross for one.';
+  const{bad,why}=clashes();if(bad.size)return`Two dogs ${why}. One of them has to move.`;
+  if(!/[xd]/.test(G.m))return'One dog in every row, column and patch, and none touching. Tap for a cross, tap again for a dog.';
+  const n=P.N-dogs().length;return n===1?'One dog left to settle.':n===P.N?'Drag to cross off a run of squares. Hold a square to place a dog right away.':`${n} dogs left to settle.`;
+}
+function tools(){
+  const{x,C,ym,yb,msg,tool}=L,t=message(),go=hint?92:0;let l=lines(t,15.5,600,C-26-go),z=15.5,lh=18.5;if(l.length>3){z=13.5;lh=15.5;l=lines(t,z,600,C-24-go)}let s=box(x,ym,C,msg,14,'#0000003d');
+  s+=l.map((k,i)=>T(x+13,ym+msg/2+5.500+(i-(l.length-1)/2)*lh,k,z,600,'#fff')).join('');
+  if(hint)s+=wordBtn('go',x+C-94,ym+11,86,44,hint.go,CORAL,INK,15);
+  const four=[['hint','Hint',hint],['auto','Auto cross',S.auto],['find','Find a dog'],['undo','Undo']],cols=L.cols,w=(C-8*(cols-1))/cols;
+  four.forEach(([k,name,on],i)=>{const bx=x+(w+8)*(i%cols),by=yb+(tool+10)*(i/cols|0),dim=G.done&&k!=='auto'||k==='undo'&&!G.u.length;
+    s+=btn(k,bx,by,w,tool-6,icon(k,bx+w/2-14,by+8,28)+T(bx+w/2,by+54,name,Math.min(14,w/5.6),800,INK,'middle'),on?CORAL:BUTTER,k==='auto'?`Auto cross, ${on?'on':'off'}`:name,(dim?'opacity=".5" ':'')+(k==='auto'?`aria-pressed="${!!on}"`:''))});
+  return s;
+}
+function card(h,inner){const w=Math.min(L.W-28,372),x=(L.W-w)/2,k=Math.min(1,(L.H-12)/h),y=Math.max(6,(L.H-h*k)/2);
+  return`<g class="rise">${`<rect width="${L.W}" height="${L.H}" fill="#1d0716" opacity=".72" data-act="shut"/>`}<g transform="translate(${L.W/2} ${y}) scale(${k}) translate(${-L.W/2} ${-y})">${box(x,y,w,h,22,PAPER)}${box(x+7,y+7,w-14,h-14,16,'none',`stroke="${CORAL}" stroke-width="2" stroke-dasharray="8 6" stroke-linecap="round"`)}${inner(x+22,y,w-44)}</g></g>`}
+const SHEETS={
+  win:()=>card(338,(x,y,w)=>[0,1,2].map(i=>`<use href="#awake" x="${x+w/2-94+i*62}" y="${y+(i===1?16:28)}" width="64" height="64"/>`).join('')
+    +T(x+w/2,y+130,'All tucked in',31,800,INK,'middle')
+    +T(x+w/2,y+162,`${clock(G.s)}${G.record?', your best at this size':''}`,17,600,INK,'middle')
+    +T(x+w/2,y+190,`+${G.won} points, ${num(S.score)} in all`,17,600,INK,'middle')
+    +wordBtn('next',x,y+212,w,50,'Next quilt',CORAL,INK,19)
+    +wordBtn('shut',x,y+270,w,44,'Look at the quilt','#f1dcc0')),
+  help:()=>{const w=Math.min(L.W-28,372)-44,z=15.5;let s='',y=0;
+    const add=(t,f=INK,wt=600)=>{const p=para(0,y+z,t,z,w,f,19.5,'start',wt);s+=p.s;y+=p.h+8};
+    add('Settle one dog in every row, every column and every color patch. No two dogs can touch, not even at the corners.');
+    for(const[a,b]of[['Tap','stitches a cross on a square you have ruled out.'],['Tap again','swaps the cross for a dog. A third tap clears it.'],['Drag','crosses off a run of squares.'],['Hold','places a dog right away.']]){
+      const k=wide('Tap again ',z,800)+6,p=para(k,y+z,b,z,w-k,INK,19.5);s+=T(0,y+z,a,z,800,'#b3341a')+p.s;y+=p.h+6}
+    y+=2;add('Every quilt has exactly one answer, and you never need to guess.');
+    add('A wrong mark gets a red outline right away. You can turn that off in the menu.');
+    add('A 9 by 9 is worth 200 points. A hint costs 10 and Find a dog costs 25.');
+    return card(y+122,(x,t)=>T(x,t+44,'How to play',27,800,INK)+`<g transform="translate(${x} ${t+56})">${s}</g>`+wordBtn('shut',x,t+y+60,w,46,'Got it',CORAL))},
+  menu:()=>card(434,(x,y,w)=>{const b=(w-24)/4,N=S.size;
+    return T(x,y+44,'Quilt size',27,800,INK)
+     +SIZES.map((n,i)=>btn('size'+n,x+(b+8)*i,y+60,b,54,T(x+(b+8)*i+b/2,y+95,n+' × '+n,Math.min(18,b/3.700),800,INK,'middle'),n===N?CORAL:'#f1dcc0',n+' by '+n,`aria-pressed="${n===N}"`)).join('')
+     +T(x,y+146,`Solved at this size: ${S.solved[N]}`,16,600,INK)+T(x,y+170,S.best[N]?`Best time: ${clock(S.best[N])}`:'No best time yet',16,600,INK)
+     +wordBtn('shut',x,y+188,w,50,`Play quilt ${G.n}`,CORAL,INK,18)+wordBtn('clear',x,y+248,w,46,'Start this quilt over','#f1dcc0')+wordBtn('next',x,y+302,w,46,'Skip to the next quilt','#f1dcc0')
+     +tog('check',x,y+362,canFeel?(w-8)/2:w,'Show mistakes',checking())+(canFeel?tog('feel',x+(w+8)/2,y+362,(w-8)/2,'Tap feel',feeling()):'')})};
+let shown='',spoke='';
+function paint(parts='all'){
+  const f=document.activeElement?.dataset?.act,set=(id,h)=>{document.getElementById(id).innerHTML=h};
+  set('marks',marks());set('top',top());set('tools',tools());
+  const h=sheet?SHEETS[sheet]():'';set('sheet',h&&shown===sheet?h.replace('class="rise"',''):h);shown=sheet;
+  if(f){const q='[data-act="'+f+'"]';(document.querySelector('#sheet '+q)||(!sheet&&document.querySelector(q)))?.focus()}
+  if(sheet&&!document.activeElement?.closest?.('#sheet')&&keys)document.querySelector('#sheet [role=button]')?.focus();
+  const m=message();if(m!==spoke){spoke=m;say.textContent=m}
+  lay();
+}
+
+// ---- Fingers, mouse and keys ----
+// iPhones only give a tap you can feel when a finger lands on a real switch control, so while the
+// feel is on, clear switches sit over the board and every button. Other phones use vibrate.
+const canSwitch='switch' in HTMLInputElement.prototype,canFeel=canSwitch||!!navigator.vibrate,pads=document.getElementById('pads'),pad={};
+const feeling=()=>canFeel&&S.feel!==false;
+function buzz(p=8){if(feeling()&&!canSwitch)try{navigator.vibrate(p)}catch{}}
+const spots=()=>[...svg.querySelectorAll((sheet?'#sheet ':'')+'[data-act][role]')].map(g=>[(sheet||'')+g.dataset.act,g.dataset.act,g.querySelector('.face').getBoundingClientRect()]);
+function lay(){
+  const want=canSwitch&&feeling()?spots():[];
+  if(want.length&&!sheet)want.push(['board','',{left:L.ox,top:L.oy,width:L.c*P.N,height:L.c*P.N}]);
+  for(const k in pad)if(!want.some(w=>w[0]===k)){pad[k].remove();delete pad[k]}
+  for(const[k,a,b]of want){
+    let e=pad[k];
+    if(!e){e=pad[k]=document.createElement('input');e.type='checkbox';e.setAttribute('switch','');e.tabIndex=-1;e.setAttribute('aria-hidden','true');e.id='pad-'+k;
+      if(a){const press=on=>svg.querySelectorAll(`[data-act="${a}"][role]`).forEach(g=>g.classList.toggle('down',on));
+        e.onpointerdown=()=>press(true);e.onpointerup=e.onpointercancel=()=>press(false);e.onclick=()=>act[a]()}
+      else board(e);
+      pads.append(e)}
+    Object.assign(e.style,{left:b.left+'px',top:b.top+'px',width:b.width+'px',height:b.height+'px'});
+  }
+}
+let drag=null,hold=0,keys=false,lastPress=0;
+const cellAt=(px,py)=>{const c=Math.floor((px-L.ox)/L.c),r=Math.floor((py-L.oy)/L.c);return c>=0&&r>=0&&c<P.N&&r<P.N?r*P.N+c:-1};
+function board(el){
+el.addEventListener('pointerdown',e=>{
+  keys=false;cur=-1;if(sheet||!e.isPrimary||e.button>0||e.target.closest('[data-act]'))return;
+  const i=cellAt(e.clientX,e.clientY);if(i<0)return;
+  if(e.pointerType!=='touch')e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch{}
+  drag={i,last:[e.clientX,e.clientY],moved:false,from:G.m,mode:at(i)==='d'?'':at(i)==='x'?'.':'x'};
+  clearTimeout(hold);hold=setTimeout(()=>{if(drag&&!drag.moved){buzz(16);dogAt(drag.i);drag=null}},420);
+});
+el.addEventListener('pointermove',e=>{
+  if(!drag||G.done)return;
+  const[x0,y0]=drag.last,dx=e.clientX-x0,dy=e.clientY-y0,n=Math.ceil(Math.hypot(dx,dy)/(L.c/3))||1;let m=G.m,hit=false;
+  for(let s=1;s<=n;s++){const i=cellAt(x0+dx*s/n,y0+dy*s/n);if(i<0||(i===drag.i&&!drag.moved))continue;
+    if(!drag.moved){drag.moved=true;clearTimeout(hold);if(drag.mode&&at(drag.i)!==drag.mode){m=put(m,drag.i,drag.mode);hit=true}}
+    if(drag.mode&&m[i]!=='d'&&m[i]!==drag.mode){m=put(m,i,drag.mode);hit=true}}
+  drag.last=[e.clientX,e.clientY];
+  if(hit){fresh1=-1;settle(-1);G.m=m;hint=null;paint();buzz(4)}
+});
+el.addEventListener('pointerup',()=>lift(true));el.addEventListener('pointercancel',()=>lift(false));
+}
+const lift=ok=>{clearTimeout(hold);const d=drag;drag=null;if(!d)return;
+  if(!d.moved){if(ok){buzz();tap(d.i)}}
+  else if(G.m!==d.from){const m=G.m;G.m=d.from;change(m)}}; // the whole stroke is one undo step
+board(svg);
+svg.addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(a&&act[a]){buzz();act[a]()}});
+for(const t of['touchstart','touchmove','gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>{if(!e.touches||e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey){if(e.key==='z'){e.preventDefault();act.undo()}return}
+  keys=true;const b=document.activeElement?.closest?.('[data-act]')?.dataset.act;
+  if(e.key==='Escape'){if(sheet)act.shut();else if(hint)act.hint();return}
+  if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[b]();return}
+  if(sheet)return;
+  const N=P.N,mv={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(mv){e.preventDefault();if(cur<0)cur=0;else{const n=cur+mv;if(n>=0&&n<N*N&&(Math.abs(mv)===N||(n/N|0)===(cur/N|0)))cur=n}
+    paint();say.textContent=`Row ${(cur/N|0)+1}, column ${cur%N+1}, ${patch(P.g[cur])} patch, ${{'.':'empty',x:'crossed off',d:'dog'}[at(cur)]}`}
+  else if(cur>=0&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!G.done){fresh1=cur;change(put(G.m,cur,at(cur)==='x'?'.':'x'))}}
+  else if(cur>=0&&e.key.toLowerCase()==='d')dogAt(cur);
+});
+setInterval(()=>{if(document.hidden||sheet||G.done||!/[xd]/.test(G.m)&&!G.s)return;G.s++;const t=document.getElementById('time');if(t)t.textContent=clock(G.s);if(G.s%10===0)save()},1000);
+addEventListener('pagehide',push);document.addEventListener('visibilitychange',()=>{if(document.hidden)push()});
+
+function start(kept){
+  let mine=null;try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
+  for(const s of[mine,kept])if(good(s))S=S.t?merge(S,s):s;
+  load();new ResizeObserver(()=>{if(L.W!==document.documentElement.clientWidth||L.H!==document.documentElement.clientHeight)layout()}).observe(document.documentElement);
+  document.fonts?.ready.then(()=>layout());
+  link();
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+<script>navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body>
+</html>

@@ -74,12 +74,12 @@ const PICS=[
 ];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function size(n){const w=n<4?18:n<9?22:n<16?26:n<26?28:n<41?30:[30,32,33,34,31][(n*7)%5];return[w,w]}
+function size(n){const w=n<4?22:n<9?28:n<16?32:n<26?34:n<41?36:[38,40,39,40,37][(n*7)%5];return[w,w]}
 function picture(n,id){
  const N=PICS.length,cy=Math.floor((n-1)/N),order=shuffle([...PICS.keys()],rng(4211+cy*37)),r=rng(n*6121+29);
  const at=id??order[(n-1)%N],[name,vars,draw]=PICS[at],v=vars[r()*vars.length|0],[w,h]=size(n);
  ops=[];draw(v[0],v[1]||v[0]);
- const flip=r()<.4,dish=n>9&&r()<(n%5===0?.95:.6)?1+(r()*3|0):0,pad=dish?.8:.96,cell=new Array(w*h).fill(0),line=w>=18&&r()<.75;
+ const flip=r()<.4,dish=n>9&&r()<(n%5===0?1:.85)?1+(r()*3|0):0,pad=dish?.8:.96,cell=new Array(w*h).fill(0),line=w>=18&&r()<.75;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let u=((x+.5)/w-.5)*24/pad+12,q=((y+.5)/h-.5)*24*(h/w)/pad+12;if(flip)u=24-u;for(const o of ops)if(o[1](u,q))cell[y*w+x]=o[0]}
  const out=cell.slice();
  if(line)for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!cell[y*w+x]&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const X=x+a,Y=y+b,c=X>=0&&Y>=0&&X<w&&Y<h&&cell[Y*w+X];return c&&c!=='k'}))out[y*w+x]='k';

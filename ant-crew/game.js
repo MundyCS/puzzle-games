@@ -1,7 +1,7 @@
 // Ant Crew: drawing, ants, touch, sound and saving. The rules are in engine.js.
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const KEY='crumb-save-1',MAPS=2,PACE=.115,EVERY=160;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
+const KEY='crumb-save-1',MAPS=3,PACE=.115,EVERY=160;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
 let save={lv:1,done:[],sound:true,moves:[],seen:false,fast:1,t:0},L,S,hist=[],V=[],ants=[],took=[],puffs=[],spots={},hint=null,hand=false,over=0,told=false,asked=false,touched=false;
 let WALK=.02,W=0,H=0,dpr=1,z=12,bx=0,by=0,hx=0,hy=0,tw=70,th=46,sy=0,gy=0,rowH=54,T=0,raf=0,last=0;
 

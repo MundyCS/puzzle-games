@@ -28,11 +28,11 @@ function level(n){
  const L=picture(n),N=L.w*L.h;L.nb=Array.from({length:N},(_,i)=>{const x=i%L.w,y=i/L.w|0,o=[];if(x)o.push(i-1);if(x<L.w-1)o.push(i+1);if(y)o.push(i-L.w);if(y<L.h-1)o.push(i+L.w);return o});
  L.edge=L.cell.map((_,i)=>{const x=i%L.w,y=i/L.w|0;return!x||!y||x===L.w-1||y===L.h-1});L.key=L.cell.map((_,i)=>Math.hypot(i%L.w+.5-L.w/2,(L.h+4-(i/L.w|0)))+(i%7)*.01);
  L.hard=n>9&&n%5===0;
- const goal=n<6?1:n<15?.75:L.hard?.12:.45;let best=null,want=n<6?1:14;
+ const goal=n<6?1:n<15?.75:L.hard?.12:.45;let best=null,want=n<6?1:9;
  for(let t=0,made=0;;t++){                             // play a full game forward, then deal its crews into three stacks: that game is always there to be found
   const r=rng(n*50021+t*911),left={},tease=n<6?0:Math.min(.9,.15+made*.07),max=n<9?3:4;let id=0;
   const count={};for(const c of L.cell)if(c)count[c]=(count[c]||0)+1;
-  const total=L.cell.filter(Boolean).length,unit=Math.max(6,Math.round(total/(n<4?14:n<9?20:n<26?34:L.hard?54:46)));
+  const total=L.cell.filter(Boolean).length,unit=Math.max(6,Math.round(total/(n<4?14:n<9?22:n<26?38:L.hard?64:56)));
   for(const c in count){left[c]=[];let m=count[c];while(m>0){let k=Math.min(m,unit*(1+(r()*(t>14?1:2)|0)));if(m-k<unit*.4)k=m;left[c].push(k);m-=k}}
   let S=begin(L,[[],[],[]]);const seq=[];
   for(let ok=true;ok&&!cleared(S);){const opt=[];

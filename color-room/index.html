@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Color Room"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Color Room</title>
+<meta name="claude:search" content="Color Room is a color by number game for a phone. Each detailed line drawing is split into hundreds of numbered areas in 35 to 110 colors. You pick a color, zoom in and tap every matching area until the picture is finished, with a hint button that finds areas you missed. It has eight original pictures and can turn a photo into a new one, on a plain stone background. It is in the family of paint by number and coloring book games.">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(f6.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(f7.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#22282a;--soft:#6a6f6d;--sun:#c8502c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#e7e3da}
+body{font:600 16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;padding:0;background:none}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.view{position:fixed;inset:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:var(--st);padding-bottom:calc(24px + var(--sb))}
+#home>div{max-width:980px;margin:auto;padding:0 16px}
+h1{font:700 30px/1.1 Figtree,system-ui,sans-serif;margin:22px 0 4px}#home p{margin:0 0 16px;color:var(--soft)}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,45%),1fr));gap:12px}
+.pic{display:block;width:100%;text-align:left;background:#fff;border-radius:16px;padding:8px 8px 11px;box-shadow:0 1px 2px #22282a1f;position:relative}
+.pic:active{filter:brightness(.97)}.pic canvas{display:block;width:100%;aspect-ratio:4/5;border-radius:10px;background:#f6f4ef}
+.pic b{display:block;font:700 17px/1.2 Figtree,sans-serif;margin:9px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pic span{display:block;margin:0 4px;font-size:14px;line-height:1.3;color:var(--soft)}
+.bar{height:5px;border-radius:3px;background:#e7e3da;margin:8px 4px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun);border-radius:3px}
+.wrap{position:relative}.del{position:absolute;right:14px;top:14px;width:44px;height:44px;border-radius:50%;background:#fffffff0;display:grid;place-items:center}.del svg{width:19px;height:19px}
+.new{display:grid;place-items:center;align-content:center;gap:10px;min-height:220px;background:none;border:2px dashed #b3ad9f;border-radius:16px;text-align:center;font-weight:700;padding:14px;width:100%;height:100%}.new svg{width:38px;height:38px;stroke-width:1.8;color:var(--sun)}
+#play{display:flex;flex-direction:column;padding-top:var(--st)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px 8px;width:100%;max-width:900px;margin:0 auto}
+header div{flex:1}h2{font:700 21px/1.15 Figtree,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{font-size:15px;line-height:1.2;color:var(--soft);display:block}
+.sq{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 2px #22282a1f}.sq:active{background:#f1eee7}
+#stage{flex:1;position:relative;overflow:hidden}#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#say{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:#22282a;color:#fff;border-radius:14px;padding:8px 16px;font-size:16px;line-height:1.25;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}#say.show{opacity:1}
+#fit{position:absolute;right:14px;bottom:14px}
+#tray{background:#fff;box-shadow:0 -1px 2px #22282a14,0 -8px 24px #22282a0f;padding-bottom:var(--sb);display:flex;align-items:center}
+#pal{flex:1;display:flex;gap:8px;overflow-x:auto;padding:12px 14px;scrollbar-width:none;overscroll-behavior-x:contain}#pal::-webkit-scrollbar{display:none}
+.ink{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font:700 20px/1 Figtree,sans-serif;position:relative;background:conic-gradient(#22282a calc(var(--p)*1%),#dedad1 0)}
+.ink::before{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--c);border:2px solid #fff}.ink span{position:relative}
+.ink.on{transform:scale(1.1);background:conic-gradient(var(--sun) calc(var(--p)*1%),#f0c4b4 0);box-shadow:0 0 0 2px var(--sun)}
+#all{flex:none;width:50px;height:58px;margin-right:6px;display:grid;place-items:center;border-left:1px solid #e7e3da}
+.sheet{position:fixed;inset:0;z-index:5;background:#22282a8c;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
+.card{width:min(100%,400px);background:#fff;border-radius:20px;padding:24px;box-shadow:0 24px 60px #22282a40}
+.card h2{font-size:26px;margin:0 0 10px;white-space:normal}.card p{margin:0 0 12px;text-wrap:pretty}
+.big{display:block;width:100%;min-height:52px;border-radius:16px;background:#eeebe4;font-weight:700;font-size:18px;padding:0 8px;margin-top:12px;text-align:center}.big:active{filter:brightness(.94)}.big.go{background:var(--sun);color:#fff}
+#win{background:none;align-items:end;pointer-events:none}#win .card{pointer-events:auto;text-align:center;padding:20px;animation:rise .4s ease-out}#win p{margin:0}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:12px 8px;justify-items:center;max-height:56vh;overflow:auto;padding:6px}
+.ink.off{opacity:.35}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:#eeebe4;border-radius:14px;padding:5px;margin:6px 0 14px}.seg button{min-height:44px;border-radius:10px}.seg .on{background:#fff;box-shadow:0 1px 3px #22282a33}
+#prev{display:block;max-width:100%;max-height:32vh;margin:0 auto 14px;border-radius:12px}
+#work{height:8px;border-radius:4px;background:#eeebe4;overflow:hidden;margin-top:16px}#work i{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
+#file{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="view" id="home"><div><h1>Color Room</h1><p>Find every area of each color to finish the picture.</p><div id="cards"></div></div></div>
+<input type="file" id="file" accept="image/*" aria-label="Choose a photo" tabindex="-1">
+<div class="view" id="play" hidden>
+<header><button class="sq" id="bBack" aria-label="Back to pictures"><svg viewBox="0 0 32 32"><path d="M19 6L9 16l10 10"/></svg></button>
+<div><h2 id="ttl"></h2><small id="sub"></small></div>
+<button class="sq" id="bHint" aria-label="Hint: find an area I missed"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-4-5-4-11a8 8 0 0 1 16 0c0 6-4 7-4 11zM13 28h6"/></svg></button>
+<button class="sq" id="bMenu" aria-label="Menu"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
+<div id="stage"><canvas id="cv" role="img" aria-label="Picture to color"></canvas><div id="say" aria-live="polite"></div>
+<button class="sq" id="fit" aria-label="Show the whole picture" hidden><svg viewBox="0 0 32 32"><path d="M5 12V5h7M20 5h7v7M27 20v7h-7M12 27H5v-7"/></svg></button></div>
+<div id="tray"><div id="pal"></div><button id="all" aria-label="Show all colors"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg></button></div>
+</div>
+<div class="sheet" id="win" hidden><div class="card"><h2>Picture finished</h2><p id="winT"></p><button class="big" id="bReplay">Watch it fill in</button><button class="big go" id="bMore">Pick another picture</button></div></div>
+<div class="sheet" id="colors" hidden><div class="card" role="dialog" aria-label="All colors"><h2>All colors</h2><p id="colT"></p><div id="grid"></div><button class="big go" data-shut>Back to the picture</button></div></div>
+<div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Menu"><h2>How to play</h2>
+<p>Pick a color, then tap every area with that number. Pinch to zoom in, and more numbers appear.</p>
+<p>Can't find the last one? The light bulb takes you to it. Press and hold any area to pick up its color.</p>
+<button class="big" id="tMark"></button><button class="big" id="tSound"></button><button class="big" id="bAgain">Start this picture over</button><button class="big go" data-shut>Back to the picture</button></div></div>
+<div class="sheet" id="ask" hidden><div class="card" role="dialog" aria-label="Please confirm"><h2 id="askH"></h2><p id="askT"></p><button class="big go" id="askY"></button><button class="big" id="askN">Keep it</button></div></div>
+<div class="sheet" id="make" hidden><div class="card" role="dialog" aria-label="Color a photo"><h2>Color a photo</h2><canvas id="prev"></canvas>
+<div id="opts">Colors<div class="seg" id="sCol"><button data-v="35">35</button><button data-v="60">60</button><button data-v="85">85</button><button data-v="110">110</button></div>
+Detail<div class="seg" id="sDet"><button data-v="80">Relaxed</button><button data-v="34">Detailed</button><button data-v="16">Tiny areas</button></div>
+<p>Your photo stays on this device.</p><button class="big go" id="bMake">Make the picture</button><button class="big" data-shut>Cancel</button></div>
+<div id="busy" hidden><span id="busyT" aria-live="polite">Finding the colors</span><div id="work"><i></i></div></div></div></div>
+<script src="photo.js"></script><script src="game.js"></script>
+</body></html>

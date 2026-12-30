@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Patch Pups</title>
-<meta name="claude:search" content="Patch Pups is a one-player logic puzzle for a phone. The board is a patchwork quilt, and you settle one sleeping dog in every row, column and colored patch with no two dogs touching. Tap to stitch a cross, tap again for a dog, from 5 by 5 up to 9 by 9, with wrong marks flagged right away, hints, auto cross, undo, a timer and points. It belongs to the same family as star battle and queens puzzles.">
+<meta name="claude:search" content="Patch Pups is a one-player logic puzzle for a phone. The board is a patchwork quilt, and you settle one sleeping dog in every row, column and colored patch with no two dogs touching. Tap to stitch a cross, tap again for a dog, from a 5 by 5 starter size up to a 9 by 9 expert size picked from a row of buttons, with wrong marks flagged right away, hints, auto cross, undo, a timer and points. It belongs to the same family as star battle and queens puzzles.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <style>@font-face{font-family:'Grandstander';font-weight:600;font-display:swap;src:url(g6.woff2) format('woff2')}@font-face{font-family:'Grandstander';font-weight:800;font-display:swap;src:url(g8.woff2) format('woff2')}</style>
@@ -187,9 +187,9 @@ const ICON={ // drawn in a 32 by 32 box
  menu:'<path d="M6 9h20M6 16h20M6 23h20" stroke-width="4"/>'};
 
 // ---- Saved state ----
-const SIZES=[5,6,7,8,9],BASE={5:40,6:60,7:100,8:150,9:200},KEY='patch-pups-1';
+const SIZES=[5,6,7,8,9],SKILL={5:'Starter',6:'Easy',7:'Medium',8:'Hard',9:'Expert'},BASE={5:40,6:60,7:100,8:150,9:200},KEY='patch-pups-1';
 const fresh=(N,n)=>({n,m:'.'.repeat(N*N),u:[],s:0,cost:0,done:false,won:0});
-const blankState=()=>({v:1,t:0,size:9,auto:false,score:0,solved:{5:0,6:0,7:0,8:0,9:0},best:{5:0,6:0,7:0,8:0,9:0},g:{5:fresh(5,1),6:fresh(6,1),7:fresh(7,1),8:fresh(8,1),9:fresh(9,1)}});
+const blankState=()=>({v:1,t:0,size:5,auto:false,score:0,solved:{5:0,6:0,7:0,8:0,9:0},best:{5:0,6:0,7:0,8:0,9:0},g:{5:fresh(5,1),6:fresh(6,1),7:fresh(7,1),8:fresh(8,1),9:fresh(9,1)}});
 // Saves from before 5 by 5 existed get an empty slot for it.
 const grow=s=>{if(s?.v!==1||!s.g||!s.solved||!s.best||s.g[5])return s;s=JSON.parse(JSON.stringify(s));s.g[5]=fresh(5,1);s.solved[5]=0;s.best[5]=0;return s};
 const good=s=>s&&s.v===1&&SIZES.includes(s.size)&&SIZES.every(N=>s.g?.[N]?.n>0&&typeof s.g[N].m==='string'&&s.g[N].m.length===N*N&&Array.isArray(s.g[N].u)&&s.solved&&s.best);
@@ -220,7 +220,7 @@ async function link(){
     const id=await user.id();if(!id)return;
     const doc=db.doc('data/users/'+id+'/save'),snap=await doc.get();
     if(!snap.exists&&snap.metadata?.fromCache)return;
-    const kept=grow(snap.data?.());if(snap.exists&&good(kept)){S=merge(S,kept);hint=null;load()}
+    const kept=grow(snap.data?.());if(snap.exists&&good(kept)){if(!S.t)sheet='';S=merge(S,kept);hint=null;load()}
     cloud=doc;if(S.t)push();
   }catch{}
 }
@@ -292,10 +292,11 @@ const act={
     let m=G.m;dogs().forEach(d=>{if(sees(P.N,P.g,d,i))m=put(m,d,'.')});G.cost+=25;fresh1=i;change(put(m,i,'d'))},
   undo(){if(!G.u.length||G.done)return;fresh1=-1;change(G.u.pop(),true)},
   help(){sheet='help';paint()},menu(){sheet='menu';paint()},shut(){sheet='';paint()},
+  up(){S.size=Math.min(9,P.N+1);if(S.g[S.size].done)S.g[S.size]=fresh(S.size,S.g[S.size].n+1);sheet='';save();load()},
   next,again(){const n=G.n;S.g[S.size]=fresh(S.size,n);sheet='';save();load()},
   clear(){sheet='';fresh1=-1;if(G.done)return act.again();change('.'.repeat(P.N**2));paint()}
 };
-for(const N of SIZES)act['size'+N]=()=>{S.size=N;save();load();sheet='menu';paint()};
+for(const N of SIZES)act['size'+N]=()=>{if(N===S.size)return;S.size=N;save();load()};
 
 // ---- Drawing ----
 const svg=document.getElementById('game'),say=document.getElementById('say');
@@ -317,17 +318,17 @@ const num=n=>n.toLocaleString('en-US');
 function layout(){
   const W=document.documentElement.clientWidth||innerWidth,H=document.documentElement.clientHeight||innerHeight;
   const side=W>H*1.15&&W>560,m=W<340?8:10;
-  L={W,H,side,head:50,track:46,msg:68,tool:70};
+  L={W,H,side,head:50,sizes:52,track:46,msg:68,tool:70};
   if(side){
     L.pup=H>=480;const room=L.pup?60:14;L.B=Math.min(H-room-18,W*.56,680);L.C=Math.min(W-L.B-m*4,360);L.cols=L.C>=300?4:2;
     const x=(W-L.B-L.C-m*2.5)/2;L.bx=x;L.by=room+(H-room-10-L.B)/2;L.x=x+L.B+m*2.5;
-    const need=L.head+L.track+L.msg+24+(L.cols===4?L.tool:L.tool*2+10),y=Math.max(8,(H-need)/2);
-    L.yh=y;L.yt=y+L.head+6;L.ym=L.yt+L.track+8;L.yb=L.ym+L.msg+12;
+    const need=L.head+L.sizes+L.track+L.msg+24+(L.cols===4?L.tool:L.tool*2+10),y=Math.max(8,(H-need)/2);
+    L.yh=y;L.ys=y+L.head+4;L.yt=y+L.head+L.sizes+4;L.ym=L.yt+L.track+8;L.yb=L.ym+L.msg+12;
   }else{
-    L.pup=true;L.cols=4;const rest=L.head+L.track+L.msg+L.tool+30;
+    L.pup=true;L.cols=4;const rest=L.head+L.sizes+L.track+L.msg+L.tool+30;
     L.B=Math.min(W-m*2,H-rest,680);L.C=Math.max(L.B,Math.min(W-m*2,400));
     const free=H-rest-L.B,g=Math.min(free/5,22),top=Math.max(4,(free-g*4)/3);
-    L.x=(W-L.C)/2;L.bx=(W-L.B)/2;L.yh=top;L.yt=L.yh+L.head+g+4;L.by=L.yt+L.track;L.ym=L.by+L.B+8+g;L.yb=L.ym+L.msg+6+g;
+    L.x=(W-L.C)/2;L.bx=(W-L.B)/2;L.yh=top;L.ys=L.yh+L.head+5+g*.4;L.yt=L.yh+L.head+L.sizes+g+4;L.by=L.yt+L.track;L.ym=L.by+L.B+8+g;L.yb=L.ym+L.msg+6+g;
   }
   L.e=7;L.c=(L.B-L.e*2)/P.N;L.ox=L.bx+L.e;L.oy=L.by+L.e;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -389,6 +390,9 @@ function top(){
   s+=T(x+1,yh+46,`Quilt ${G.n}`,15,600,BUTTER)+T(x+3+wide(`Quilt ${G.n}  `,15,600),yh+46,clock(G.s),15,600,'#fff','start','id="time"');
   const p=num(S.score)+(S.score===1?' point':' points');s+=T(x+C-104,yh+46,p,15,600,'#fff','end');
   s+=btn('help',x+C-94,yh+1,44,44,icon('help',x+C-84,yh+11,24,'#fff'),'#ffffff2e','How to play')+btn('menu',x+C-44,yh+1,44,44,icon('menu',x+C-34,yh+11,24,'#fff'),'#ffffff2e','Quilts and sizes');
+  // size and skill, always in sight
+  const zb=(C-24)/5;SIZES.forEach((n,i)=>{const on=n===P.N,bx=x+(zb+6)*i,f=on?INK:'#fff';
+    s+=btn('size'+n,bx,L.ys,zb,43,T(bx+zb/2,L.ys+19,`${n} × ${n}`,Math.min(17,zb/3.7),800,f,'middle')+T(bx+zb/2,L.ys+35,SKILL[n],Math.min(13.5,zb/4.6),600,f,'middle'),on?CORAL:'#ffffff2e',`${SKILL[n]}, ${n} by ${n}`,`aria-pressed="${on}"`)});
   // thread buttons: one per patch, a pup settles on each once that patch has its dog
   const bw=L.side?0:84+(L.C-L.B)/2,step=Math.min(36,(C-bw-6)/P.N),d=step-4,cy=yt+L.track-d/2-10;
   for(let k=0;k<P.N;k++){const cx=x+step*k+d/2+1,has=D.some(i=>P.g[i]===k),f=DYES[P.dye[k]][1];
@@ -419,12 +423,13 @@ function tools(){
 function card(h,inner){const w=Math.min(L.W-28,372),x=(L.W-w)/2,k=Math.min(1,(L.H-12)/h),y=Math.max(6,(L.H-h*k)/2);
   return`<g class="rise">${`<rect width="${L.W}" height="${L.H}" fill="#1d0716" opacity=".72" data-act="shut"/>`}<g transform="translate(${L.W/2} ${y}) scale(${k}) translate(${-L.W/2} ${-y})">${box(x,y,w,h,22,PAPER)}${box(x+7,y+7,w-14,h-14,16,'none',`stroke="${CORAL}" stroke-width="2" stroke-dasharray="8 6" stroke-linecap="round"`)}${inner(x+22,y,w-44)}</g></g>`}
 const SHEETS={
-  win:()=>card(338,(x,y,w)=>[0,1,2].map(i=>`<use href="#awake" x="${x+w/2-94+i*62}" y="${y+(i===1?16:28)}" width="64" height="64"/>`).join('')
+  win:()=>card(P.N<9?394:338,(x,y,w)=>[0,1,2].map(i=>`<use href="#awake" x="${x+w/2-94+i*62}" y="${y+(i===1?16:28)}" width="64" height="64"/>`).join('')
     +T(x+w/2,y+130,'All tucked in',31,800,INK,'middle')
     +T(x+w/2,y+162,`${clock(G.s)}${G.record?', your best at this size':''}`,17,600,INK,'middle')
     +T(x+w/2,y+190,`+${G.won} points, ${num(S.score)} in all`,17,600,INK,'middle')
-    +wordBtn('next',x,y+212,w,50,'Next quilt',CORAL,INK,19)
-    +wordBtn('shut',x,y+270,w,44,'Look at the quilt','#f1dcc0')),
+    +wordBtn('next',x,y+212,w,50,`Next ${P.N} × ${P.N} quilt`,P.N<9&&S.solved[P.N]>=3?BUTTER:CORAL,INK,19)
+    +(P.N<9?wordBtn('up',x,y+270,w,50,`Step up to ${P.N+1} × ${P.N+1}, ${SKILL[P.N+1]}`,S.solved[P.N]>=3?CORAL:BUTTER,INK,17):'')
+    +wordBtn('shut',x,y+(P.N<9?328:270),w,44,'Look at the quilt','#f1dcc0')),
   help:()=>{const w=Math.min(L.W-28,372)-44,z=15.5;let s='',y=0;
     const add=(t,f=INK,wt=600)=>{const p=para(0,y+z,t,z,w,f,19.5,'start',wt);s+=p.s;y+=p.h+8};
     add('Settle one dog in every row, every column and every color patch. No two dogs can touch, not even at the corners.');
@@ -432,11 +437,12 @@ const SHEETS={
       const k=wide('Tap again ',z,800)+6,p=para(k,y+z,b,z,w-k,INK,19.5);s+=T(0,y+z,a,z,800,'#b3341a')+p.s;y+=p.h+6}
     y+=2;add('Every quilt has exactly one answer, and you never need to guess.');
     add('A wrong mark gets a red outline right away. You can turn that off in the menu.');
+    add('Bigger quilts are harder. Change the size any time with the row at the top, from Starter to Expert.');
     add('A 5 by 5 is worth 40 points and a 9 by 9 is worth 200. A hint costs 10 and Find a dog costs 25.');
     return card(y+122,(x,t)=>T(x,t+44,'How to play',27,800,INK)+`<g transform="translate(${x} ${t+56})">${s}</g>`+wordBtn('shut',x,t+y+60,w,46,'Got it',CORAL))},
   menu:()=>card(434,(x,y,w)=>{const b=(w-24)/5,N=S.size;
-    return T(x,y+44,'Quilt size',27,800,INK)
-     +SIZES.map((n,i)=>btn('size'+n,x+(b+6)*i,y+60,b,54,T(x+(b+6)*i+b/2,y+95,n+' × '+n,Math.min(18,b/3.700),800,INK,'middle'),n===N?CORAL:'#f1dcc0',n+' by '+n,`aria-pressed="${n===N}"`)).join('')
+    return T(x,y+44,'Size and skill',27,800,INK)
+     +SIZES.map((n,i)=>btn('size'+n,x+(b+6)*i,y+60,b,54,T(x+(b+6)*i+b/2,y+84,n+' × '+n,Math.min(18,b/3.700),800,INK,'middle')+T(x+(b+6)*i+b/2,y+102,SKILL[n],Math.min(13.5,b/4.500),600,INK,'middle'),n===N?CORAL:'#f1dcc0',n+' by '+n,`aria-pressed="${n===N}"`)).join('')
      +T(x,y+146,`Solved at this size: ${S.solved[N]}`,16,600,INK)+T(x,y+170,S.best[N]?`Best time: ${clock(S.best[N])}`:'No best time yet',16,600,INK)
      +wordBtn('shut',x,y+188,w,50,`Play quilt ${G.n}`,CORAL,INK,18)+wordBtn('clear',x,y+248,w,46,'Start this quilt over','#f1dcc0')+wordBtn('next',x,y+302,w,46,'Skip to the next quilt','#f1dcc0')
      +tog('check',x,y+362,canFeel?(w-8)/2:w,'Show mistakes',checking())+(canFeel?tog('feel',x+(w+8)/2,y+362,(w-8)/2,'Tap feel',feeling()):'')})};
@@ -445,7 +451,7 @@ function paint(parts='all'){
   const f=document.activeElement?.dataset?.act,set=(id,h)=>{document.getElementById(id).innerHTML=h};
   set('marks',marks());set('top',top());set('tools',tools());
   const h=sheet?SHEETS[sheet]():'';set('sheet',h&&shown===sheet?h.replace('class="rise"',''):h);shown=sheet;
-  if(f){const q='[data-act="'+f+'"]';(document.querySelector('#sheet '+q)||(!sheet&&document.querySelector(q)))?.focus()}
+  if(f){const q='[data-act="'+f+'"]';(document.querySelector('#sheet '+q)||(sheet?null:document.querySelector(q)))?.focus()}
   if(sheet&&!document.activeElement?.closest?.('#sheet')&&keys)document.querySelector('#sheet [role=button]')?.focus();
   const m=message();if(m!==spoke){spoke=m;say.textContent=m}
   lay();
@@ -517,6 +523,7 @@ addEventListener('pagehide',push);document.addEventListener('visibilitychange',(
 function start(kept){
   let mine=null;try{mine=JSON.parse(localStorage.getItem(KEY))}catch{}
   for(const s of[mine,kept].map(grow))if(good(s))S=S.t?merge(S,s):s;
+  if(!S.t)sheet='help';
   load();new ResizeObserver(()=>{if(L.W!==document.documentElement.clientWidth||L.H!==document.documentElement.clientHeight)layout()}).observe(document.documentElement);
   document.fonts?.ready.then(()=>layout());
   link();

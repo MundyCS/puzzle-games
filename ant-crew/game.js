@@ -1,4 +1,4 @@
-// Crumb Crew: drawing, ants, touch, sound and saving. The rules are in engine.js.
+// Ant Crew: drawing, ants, touch, sound and saving. The rules are in engine.js.
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='crumb-save-1',WALK=.03,EVERY=62;     // cells per millisecond, and the time between two ants of a crew

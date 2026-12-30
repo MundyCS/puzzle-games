@@ -1,4 +1,4 @@
-// Crumb Crew rules. A crew (tile) goes to a slot. Its ants take blocks of their own color that can be reached from outside the picture.
+// Ant Crew rules. A crew (tile) goes to a slot. Its ants take blocks of their own color that can be reached from outside the picture.
 // Everything is decided at the tap, so a list of taps always replays the same way. The walking is only drawn afterwards.
 if(typeof require!=='undefined'&&typeof picture==='undefined')Object.assign(globalThis,require('./pictures.js'));
 const SLOTS=5;

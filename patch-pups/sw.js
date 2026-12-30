@@ -1,5 +1,5 @@
 // Newest version when online, saved copy when offline.
-const C='patch-pups-3',F=["./", "manifest.json", "g6.woff2", "g8.woff2", "icon.png", "icon-192.png", "icon-512.png"];
+const C='patch-pups-4',F=["./", "manifest.json", "f6.woff2", "f7.woff2", "icon.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(registration.scope))return;

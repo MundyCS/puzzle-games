@@ -1,7 +1,7 @@
 // Ant Crew: drawing, ants, touch, sound and saving. The rules are in engine.js.
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const KEY='crumb-save-1',MAPS=3,PACE=.115,EVERY=160;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
+const KEY='crumb-save-1',MAPS=3,PACE=.16,EVERY=115;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
 let save={lv:1,done:[],sound:true,moves:[],seen:false,fast:1,t:0},L,S,hist=[],V=[],ants=[],took=[],puffs=[],spots={},hint=null,hand=false,over=0,told=false,asked=false,touched=false;
 let WALK=.02,W=0,H=0,dpr=1,z=12,bx=0,by=0,hx=0,hy=0,tw=70,th=46,sy=0,gy=0,rowH=54,T=0,raf=0,last=0;
 
@@ -127,7 +127,7 @@ for(const s of['help','menu','gal'])$(s).onclick=e=>{if(e.target===$(s))shut()};
 addEventListener('keydown',e=>{if(e.key==='Escape')shut();else if(e.target===$('lvIn'))return;else if('123'.includes(e.key))tap(+e.key-1);else if(e.key==='z')undo()});
 $('bUndo').onclick=()=>{wake();undo()};$('bHint').onclick=tip;$('bSlot').onclick=()=>{wake();addSlot()};
 $('bHand').onclick=()=>{if(S.hand||over)return;hand=!hand;hint=null;info();paint();if(hand)say('Tap any crew you can see')};
-$('bFast').onclick=()=>{save.fast=save.fast%3+1;store();info()};
+$('bFast').onclick=()=>{const f=[1,1.5,2,3];save.fast=f[(f.indexOf(save.fast)+1)%4];store();info()};
 $('bNext').onclick=()=>{wake();start(L.n+1);store()};$('bHelp').onclick=()=>show('help');
 $('bAgain').onclick=()=>{shut();touched=true;start(L.n);store()};
 const label=()=>$('tSound').textContent='Sound: '+(save.sound?'on':'off');

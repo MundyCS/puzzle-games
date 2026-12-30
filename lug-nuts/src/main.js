@@ -2,8 +2,8 @@ import * as T from 'three';
 import{make,solve,sorted,canGo,run}from'./core.js';
 const $=id=>document.getElementById(id);
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const COL={a:'#e01f1a',b:'#1f55f0',c:'#ffc400',d:'#0b8a3e',e:'#f4f2ea',f:'#ff6a00',g:'#7d2fe0',h:'#19b9f2',i:'#ff5fb8',j:'#96dc1e'},
- NAME={a:'red',b:'blue',c:'yellow',d:'green',e:'white',f:'orange',g:'purple',h:'sky blue',i:'pink',j:'lime'},GRAY='#3b444a';
+const COL={a:'#c93a33',b:'#2f6fc0',c:'#eeb92c',d:'#2b7a4b',e:'#f1eee7',f:'#e3762a',g:'#6f4aa8',h:'#7fc0e4',i:'#dd7ba3',j:'#8dbb44'},
+ NAME={a:'red',b:'blue',c:'yellow',d:'green',e:'white',f:'orange',g:'purple',h:'sky blue',i:'pink',j:'lime'},GRAY='#5b6367';
 const NUTS=4,NH=.47; // nuts in a set, height of one nut (a nut is 1 from center to corner)
 // ---- Saved state ----
 const KEY='lug-nuts-1';
@@ -106,11 +106,11 @@ const cv=$('cv'),gl=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true,pow
 gl.toneMapping=T.NeutralToneMapping;gl.toneMappingExposure=1.05;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(22,1,1,200),pm=new T.PMREMGenerator(gl);
 // a photo studio to reflect: dark walls, a big overhead softbox and tall strip lights
-const studio=()=>{const s=new T.Scene();s.background=new T.Color('#1b272c');const p=(c,k,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
-  p('#fff',7,9,7,-1,10,3);p('#fff4e2',9,2.6,14,-9,3,6);p('#ffffff',6,1.4,14,-3.5,2,11);p('#dff2ff',5,2.2,14,10,3,4);p('#7fd0e8',3,8,8,3,3,-11);p('#6b4a30',1,20,20,0,-9,0);return s};
-const light=()=>{scene.environment=pm.fromScene(studio(),.025).texture};light();scene.environmentIntensity=.8;
-const key=new T.DirectionalLight('#fff3e0',2.1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=5;key.shadow.bias=-.0004;key.shadow.normalBias=.03;scene.add(key,key.target);
-const rim=new T.DirectionalLight('#8fd8ff',1.1);rim.position.set(9,8,-12);scene.add(rim);
+const studio=()=>{const s=new T.Scene();s.background=new T.Color('#8f8c86');const p=(c,k,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(k),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+  p('#fff',7,9,7,-1,10,3);p('#fff4e2',9,2.6,14,-9,3,6);p('#ffffff',6,1.4,14,-3.5,2,11);p('#dff2ff',5,2.2,14,10,3,4);p('#fff',2.5,8,8,3,3,-11);p('#cfcac0',1,20,20,0,-9,0);return s};
+const light=()=>{scene.environment=pm.fromScene(studio(),.025).texture};light();scene.environmentIntensity=.62;
+const key=new T.DirectionalLight('#fffaf2',2.2);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=5;key.shadow.bias=-.0004;key.shadow.normalBias=.03;scene.add(key,key.target);
+const rim=new T.DirectionalLight('#ffffff',.7);rim.position.set(9,8,-12);scene.add(rim);
 
 // A true hex nut: six flats, a turned chamfer top and bottom, a round bore.
 function nutShape(){
@@ -134,30 +134,30 @@ function rodShape(len){ // helical thread, rounded tip
 }
 const lathe=(p,s=96)=>{const o=[];p.slice().reverse().forEach((q,i,a)=>{const v=new T.Vector2(...q);o.push(v);if(i&&i<a.length-1)o.push(v)});return new T.LatheGeometry(o,s)};
 const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
-const steel=new T.MeshStandardMaterial({color:'#dfe6ec',metalness:1,roughness:.24}),black=new T.MeshStandardMaterial({color:'#15191c',metalness:.6,roughness:.38}),
- red=new T.MeshPhysicalMaterial({color:'#b3140f',metalness:.15,roughness:.32,clearcoat:1,clearcoatRoughness:.12}),brass=new T.MeshStandardMaterial({color:'#ffc246',metalness:1,roughness:.18});
-const enamel=new T.MeshPhysicalMaterial({color:'#fff',metalness:.3,roughness:.34,clearcoat:1,clearcoatRoughness:.1});
+const steel=new T.MeshStandardMaterial({color:'#c3c7c9',metalness:1,roughness:.34}),black=new T.MeshStandardMaterial({color:'#3a4043',metalness:.3,roughness:.55}),
+ red=new T.MeshPhysicalMaterial({color:'#f4f1ea',metalness:0,roughness:.5,clearcoat:.3,clearcoatRoughness:.4}),brass=new T.MeshStandardMaterial({color:'#c8502c',metalness:.1,roughness:.45});
+const enamel=new T.MeshPhysicalMaterial({color:'#fff',metalness:.05,roughness:.46,clearcoat:.35,clearcoatRoughness:.35});
 const MAX=340,nuts=new T.InstancedMesh(nutShape(),enamel,MAX);nuts.setColorAt(0,new T.Color('#fff'));
-const qTex=paint(128,64,g=>{g.fillStyle='#fff';g.font='700 62px Barlow,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',64,35)});
+const qTex=paint(128,64,g=>{g.fillStyle='#fff';g.font='700 62px Figtree,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',64,35)});
 const qShape=(()=>{const P=[],U=[],w=.36,h=NH*.36,d=.873;for(let k=0;k<6;k++){const a=k*Math.PI/3,c=Math.cos(a),s=Math.sin(a),v=(x,y,u,t)=>{P.push(c*d+s*x,y,s*d-c*x);U.push(u,t)};
   v(-w,-h,0,0);v(w,-h,1,0);v(w,h,1,1);v(-w,-h,0,0);v(w,h,1,1);v(-w,h,0,1)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));return g})();
 const marks=new T.InstancedMesh(qShape,new T.MeshBasicMaterial({map:qTex,transparent:true,depthWrite:false,color:'#dfe7ea'}),MAX);
 const feet=new T.InstancedMesh(lathe([[0,.2],[.95,.2],[1.08,.14],[1.12,0]],48),black,24);
-const glow=new T.InstancedMesh(new T.CylinderGeometry(1.2,1.2,1,32,1,true),new T.MeshBasicMaterial({color:'#ffd34d',transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}),24);
-const rings=new T.InstancedMesh(new T.TorusGeometry(1.2,.06,10,48).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:'#ffd34d',toneMapped:false}),24);
+const glow=new T.InstancedMesh(new T.CylinderGeometry(1.2,1.2,1,32,1,true),new T.MeshBasicMaterial({color:'#c8502c',transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide,toneMapped:false}),24);
+const rings=new T.InstancedMesh(new T.TorusGeometry(1.2,.06,10,48).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:'#c8502c',toneMapped:false}),24);
 const crown=new T.InstancedMesh(lathe([[.0,.86],[.22,.83],[.42,.72],[.56,.54],[.6,.34],[.62,.3],[.82,.27],[.84,.22],[.84,.04],[.8,0],[0,0]],40),brass,24);
 const bits=new T.InstancedMesh(new T.SphereGeometry(.09,8,6),new T.MeshBasicMaterial({color:'#fff',toneMapped:false}),160);bits.setColorAt(0,new T.Color('#fff'));
 for(const m of[nuts,marks,feet,glow,rings,crown,bits]){m.frustumCulled=false;m.count=0;scene.add(m)}
 for(const m of[nuts,feet,crown]){m.castShadow=m.receiveShadow=true}
 let rods,stubs;const table=new T.Group(),pads0=new T.Group();scene.add(table,pads0);
-const floor=new T.Mesh(new T.PlaneGeometry(120,120).rotateX(-Math.PI/2),new T.ShadowMaterial({opacity:.3}));floor.position.y=-1.25;floor.receiveShadow=true;scene.add(floor);
+const floor=new T.Mesh(new T.PlaneGeometry(120,120).rotateX(-Math.PI/2),new T.ShadowMaterial({opacity:.16}));floor.position.y=-1.25;floor.receiveShadow=true;scene.add(floor);
 
 function plate(){ // brushed steel top with an engraved dial, so you can see it turn
-  return paint(1024,1024,g=>{const c=512;g.fillStyle='#5b666d';g.fillRect(0,0,1024,1024);let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;
-    for(let r=2;r<512;r+=1.3){g.strokeStyle=`rgba(${R()>.5?'255,255,255':'0,0,0'},${R()*.13})`;g.lineWidth=1.4;g.beginPath();g.arc(c,c,r,0,7);g.stroke()}
-    g.translate(c,c);for(let k=0;k<72;k++){g.save();g.rotate(k*Math.PI/36);g.fillStyle=k%6?'#ffffff70':'#ffd34d';g.fillRect(-1.5-(k%6?0:1.5),-500,k%6?3:6,k%6?13:22);g.restore()}
-    g.strokeStyle='#00000066';g.lineWidth=3;g.beginPath();g.arc(0,0,470,0,7);g.stroke()})}
-const topMat=new T.MeshStandardMaterial({map:plate(),metalness:.72,roughness:.42});
+  return paint(1024,1024,g=>{const c=512;g.fillStyle='#d9d6cf';g.fillRect(0,0,1024,1024);let s=7;const R=()=>(s=s*16807%2147483647)/2147483647;
+    for(let r=2;r<512;r+=1.3){g.strokeStyle=`rgba(${R()>.5?'255,255,255':'0,0,0'},${R()*.05})`;g.lineWidth=1.4;g.beginPath();g.arc(c,c,r,0,7);g.stroke()}
+    g.translate(c,c);for(let k=0;k<72;k++){g.save();g.rotate(k*Math.PI/36);g.fillStyle=k%6?'#22282a33':'#c8502c';g.fillRect(-1.5-(k%6?0:1.5),-500,k%6?3:6,k%6?13:22);g.restore()}
+    g.strokeStyle='#22282a26';g.lineWidth=2;g.beginPath();g.arc(0,0,470,0,7);g.stroke()})}
+const topMat=new T.MeshStandardMaterial({map:plate(),metalness:.15,roughness:.6});
 const wipe=g=>{for(const m of[...g.children]){m.geometry.dispose();g.remove(m)}};
 function stand(){ // where each bolt goes: up to six in a ring, more as two rings; short posts stay put in front
   const tall=[],posts=[];cap.forEach((c,i)=>(c===G.big?tall:posts).push(i));const n=tall.length,inner=n<=6?0:Math.max(2,Math.round(n*.31)),m=n-inner;
@@ -226,7 +226,7 @@ function frame(t){
   for(const m of[nuts,marks,feet,glow,rings,crown,bits,rods,stubs]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   gl.render(scene,cam);if(live||fly.length||sparks.length)kick();
 }
-function burst(i){if(still)return;const[x,y,z]=base(i),c=COL[bolts[i][0]?.c];if(!c)return;for(let k=0;k<26;k++){const v=k/26*6.283,f=1.6+k%3*1.1;sparks.push({x,y:y+rodH+.6,z,vx:Math.cos(v)*f,vz:Math.sin(v)*f,vy:3+k%4,c:k%2?c:'#ffd97a',t:performance.now()})}kick()}
+function burst(i){if(still)return;const[x,y,z]=base(i),c=COL[bolts[i][0]?.c];if(!c)return;for(let k=0;k<26;k++){const v=k/26*6.283,f=1.6+k%3*1.1;sparks.push({x,y:y+rodH+.6,z,vx:Math.cos(v)*f,vz:Math.sin(v)*f,vy:3+k%4,c:k%2?c:'#c8502c',t:performance.now()})}kick()}
 
 // ---- Fingers ---- drag spins and tilts, a tap picks a bolt
 let drag=null;
@@ -255,7 +255,7 @@ function list(){ // the same bolts as plain buttons, for keyboards and screen re
   $('list').replaceChildren(...cap.map((_,i)=>{const b=document.createElement('button');b.id='bolt'+i;b.onclick=()=>tap(i);b.onfocus=()=>{if(b.matches(':focus-visible')){look(i,i);kick()}};return b}));if(!$('pads').firstChild)pads();
 }
 cv.addEventListener('webglcontextrestored',()=>{light();kick()});
-document.fonts?.load?.('700 20px Barlow').then(()=>{const c=qTex.image,g=c.getContext('2d');g.clearRect(0,0,128,64);g.fillText('?',64,35);qTex.needsUpdate=true;kick()}).catch(()=>{});
+document.fonts?.load?.('700 20px Figtree').then(()=>{const c=qTex.image,g=c.getContext('2d');g.clearRect(0,0,128,64);g.fillText('?',64,35);qTex.needsUpdate=true;kick()}).catch(()=>{});
 // ---- Buttons ----
 const shut=()=>{$('help').hidden=$('menu').hidden=true};
 const menu=()=>{$('stat').textContent=S.done?`${S.done} solved so far. Every level number is always the same puzzle, and they get harder as you go.`:'Every level number is always the same puzzle, and they get harder as you go.';$('lvIn').value=S.lv;$('tSound').textContent='Sound: '+(S.sound?'on':'off');$('tFeel').textContent='Tap feel: '+(S.feel?'on':'off');$('tFeel').hidden=!canFeel;$('menu').hidden=false};

@@ -1,37 +1,37 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#5fa9c6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ant Crew"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ant Crew"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ant Crew</title>
-<meta name="claude:search" content="Ant Crew is a one-player ant puzzle for a phone. A pixel picture of food sits on an enamel tray at a picnic. You tap colored crews of ants from three stacks into five slots, and the ants march up, take blocks of their own color that they can reach from outside, and carry them down the ant hole until the picture is gone. It has endless numbered levels, undo, hints and speed control. It is in the family of ant color sort and pixel clearing puzzle games.">
+<meta name="claude:search" content="Ant Crew is a one-player ant puzzle for a phone. A pixel picture of colored blocks sits in a white frame on a plain stone background. You tap colored crews of ants from three stacks into five slots, and the ants march up, take blocks of their own color that they can reach from outside, and carry them down the ant hole until the picture is gone. It has endless numbered levels, undo, hints and speed control. It is in the family of ant color sort and pixel clearing puzzle games.">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <style>
-@font-face{font-family:Grand;font-weight:600;font-display:swap;src:url(g6.woff2) format('woff2')}
-@font-face{font-family:Grand;font-weight:800;font-display:swap;src:url(g8.woff2) format('woff2')}
-:root{color-scheme:light;--ink:#0f3148;--sun:#ffcf3a;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(f6.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(f7.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#22282a;--soft:#6a6f6d;--sun:#c8502c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#8fcbe0}
-body{font:600 17px/1.35 Grand,system-ui,sans-serif;color:var(--ink);background:repeating-linear-gradient(90deg,#4f9fc24d 0 34px,#0000 34px 68px),repeating-linear-gradient(0deg,#4f9fc24d 0 34px,#0000 34px 68px),#a9dbea;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#e7e3da}
+body{font:600 16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--st) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 header{display:flex;align-items:center;gap:10px;padding:10px 14px 4px;width:100%;max-width:720px;margin:auto}
-h1{font:800 28px/1 Grand,system-ui,sans-serif;margin:0;flex:1}
-h1 small{display:block;font:600 16px/1.2 Grand,system-ui,sans-serif;margin-top:3px;color:#17435f}
+h1{font:700 24px/1.1 Figtree,system-ui,sans-serif;margin:0;flex:1}
+h1 small{display:block;font:600 16px/1.2 Figtree,system-ui,sans-serif;margin-top:3px;color:var(--soft)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:3px solid #d8402f;outline-offset:2px}
-#bFast{width:auto;min-width:46px;border-radius:23px;font-weight:800;padding:0 10px}.sq{width:46px;height:46px;border-radius:50%;background:#123a55;color:#fff;display:grid;place-items:center;padding:0}
-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+button:focus-visible,input:focus-visible{outline:3px solid #c8502c;outline-offset:2px}
+#bFast{width:auto;min-width:46px;border-radius:23px;font-weight:700;padding:0 10px}.sq{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #stage{flex:1;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-header{position:relative}#say{position:absolute;z-index:2;left:10px;right:176px;top:6px;min-height:56px;display:grid;align-content:center;background:#fffdf6;color:#0f3148;border-radius:16px;padding:6px 14px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1}
-nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:2px auto calc(10px + var(--sb));padding:5px;border-radius:24px;background:#123a55;color:#fff}
-nav button{flex:1;height:58px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:5px;font-size:15px;line-height:1;padding:0}
-nav button:active{background:#ffffff1f}nav button:disabled{opacity:.38}nav button.on{background:var(--sun);color:#0f3148}
-.sheet{position:fixed;inset:0;z-index:5;background:#0b2a3dbd;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
-.card{width:min(100%,380px);background:#fffdf6;color:#0f3148;border-radius:26px;padding:24px;box-shadow:0 24px 60px #0009}
-.card h2{font:800 28px/1.05 Grand,system-ui,sans-serif;margin:0 0 10px}
+header{position:relative}#say{position:absolute;z-index:2;left:10px;right:176px;top:6px;min-height:56px;display:grid;align-content:center;background:#fff;color:#22282a;border-radius:12px;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f;padding:6px 14px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1}
+nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:2px auto calc(10px + var(--sb));padding:5px;border-radius:24px;background:#fff;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a14}
+nav button{flex:1;height:58px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13.5px;line-height:1;padding:0}
+nav button:active{background:#22282a12}nav button:disabled{opacity:.38}nav button.on{background:var(--sun);color:#fff}
+.sheet{position:fixed;inset:0;z-index:5;background:#22282a8c;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
+.card{width:min(100%,380px);background:#fff;color:#22282a;border-radius:20px;padding:24px;box-shadow:0 24px 60px #22282a40}
+.card h2{font:700 28px/1.05 Figtree,system-ui,sans-serif;margin:0 0 10px}
 .card p{margin:0 0 12px;text-wrap:pretty}
-.big{display:block;width:100%;min-height:52px;border-radius:16px;background:#d7e9f0;font-weight:800;font-size:18px;padding:0 8px;margin-top:12px;color:#0f3148}
-.big:active{filter:brightness(.92)}.big.go{background:var(--sun)}
+.big{display:block;width:100%;min-height:52px;border-radius:16px;background:#eeebe4;font-weight:700;font-size:18px;padding:0 8px;margin-top:12px;color:#22282a}
+.big:active{filter:brightness(.92)}.big.go{background:var(--sun);color:#fff}
 .row{display:flex;gap:8px;align-items:center;margin-top:12px}.row .big{margin:0;flex:1}.row .step{flex:0 0 54px}
-input[type=number]{flex:1;height:52px;border-radius:16px;border:2px solid #8fb6c8;background:#fff;color:#0f3148;font:800 22px Grand,sans-serif;text-align:center;-moz-appearance:textfield;appearance:textfield}
+input[type=number]{flex:1;height:52px;border-radius:16px;border:2px solid #c9c4b8;background:#fff;color:#22282a;font:700 22px Figtree,sans-serif;text-align:center;-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button{display:none}
 #win{background:none;align-items:end;pointer-events:none}#win .card{pointer-events:auto;text-align:center;padding:20px;animation:rise .4s ease-out}#win p{margin:0}
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
@@ -51,12 +51,12 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 <button id="bSlot"><svg viewBox="0 0 32 32"><path d="M4 8h13v13H4zM25 9v12M19 15h12"/></svg>Add slot</button>
 <button id="bHand"><svg viewBox="0 0 32 32"><path d="M11 17V7a2.5 2.5 0 0 1 5 0v7l7 1.500c2 .5 3 2 2.5 4L24 27H13l-6-8c-1.5-2 1.5-4 4-2z"/></svg>Pick any</button>
 </nav></div>
-<div class="sheet" id="win" hidden><div class="card"><h2 id="winH"></h2><p id="winT"></p><button class="big go" id="bNext">Next course</button></div></div>
+<div class="sheet" id="win" hidden><div class="card"><h2 id="winH"></h2><p id="winT"></p><button class="big go" id="bNext">Next level</button></div></div>
 <div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
 <p>Clear the whole picture, one block at a time.</p>
 <p><b>Send a crew:</b> tap the front tile of any stack. It takes a slot, and that many ants march out for blocks of their color.</p>
 <p><b>Mind the reach:</b> ants only get to blocks they can walk to from outside the picture. If the rest are buried, the crew waits in its slot until something opens up.</p>
-<p><b>Keep a slot free:</b> you have five. If every slot is waiting and no ant can move, you're stuck.</p>
+<p><b>Keep a slot free:</b> you have five. If every slot is waiting and no ant can move, the level is stuck.</p>
 <p>Undo goes back as far as you like. Once per level you can add a slot, or pick any tile you can see. Tap Hint twice and it sends the crew for you.</p>
 <button class="big go" data-shut>Got it</button></div></div>
 <div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Levels and settings"><h2>Pick a level</h2>

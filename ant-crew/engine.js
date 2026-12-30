@@ -32,7 +32,7 @@ function level(n){
  for(let t=0,made=0;;t++){                             // play a full game forward, then deal its crews into three stacks: that game is always there to be found
   const r=rng(n*50021+t*911),left={},tease=n<6?0:Math.min(.9,.15+made*.07),max=n<9?3:4;let id=0;
   const count={};for(const c of L.cell)if(c)count[c]=(count[c]||0)+1;
-  const total=L.cell.filter(Boolean).length,unit=Math.max(6,Math.round(total/(n<9?14:n<26?30:L.hard?46:38)));
+  const total=L.cell.filter(Boolean).length,unit=Math.max(6,Math.round(total/(n<4?14:n<9?20:n<26?34:L.hard?54:46)));
   for(const c in count){left[c]=[];let m=count[c];while(m>0){let k=Math.min(m,unit*(1+(r()*(t>14?1:2)|0)));if(m-k<unit*.4)k=m;left[c].push(k);m-=k}}
   let S=begin(L,[[],[],[]]);const seq=[];
   for(let ok=true;ok&&!cleared(S);){const opt=[];

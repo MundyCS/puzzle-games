@@ -1,5 +1,5 @@
 // Ant Crew pictures. Every picture is drawn with shapes in a 24 by 24 space, then sampled onto the tray grid. 0 is bare tray.
-const GEMS={k:'#2d3848',w:'#f6f2ea',g:'#9caab8',r:'#e3302f',o:'#ff8a1a',y:'#ffd31f',l:'#86d63c',G:'#128a40',t:'#14b3ad',b:'#1e88ee',n:'#27419c',s:'#93d6ff',p:'#7a3cc2',m:'#ee3b98',q:'#ffb0c8',c:'#8b4a22',a:'#dfab6c'};
+const GEMS={k:'#2f363a',w:'#f7f5f0',g:'#98a2a8',r:'#d1453f',o:'#e8863a',y:'#efc545',l:'#8dbb50',G:'#357a50',t:'#36988f',b:'#3f82c4',n:'#34497d',s:'#9ac6e0',p:'#7757a3',m:'#cd5a8c',q:'#ebb0bf',c:'#80502f',a:'#d1a673'};
 let ops;
 const E=(x,y,a,b,c)=>ops.push([c,(u,v)=>((u-x)/a)**2+((v-y)/b)**2<=1]);
 const R=(x,y,w,h,c)=>ops.push([c,(u,v)=>u>=x&&u<x+w&&v>=y&&v<y+h]);
@@ -74,7 +74,7 @@ const PICS=[
 ];
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function size(n){const w=n<4?14:n<9?16:n<16?18:n<26?20:n<41?22:n<61?24:[22,24,25,26,27][(n*7)%5];return[w,Math.round(w*1.06)]}
+function size(n){const w=n<4?18:n<9?22:n<16?26:n<26?28:n<41?30:[30,32,33,34,31][(n*7)%5];return[w,w]}
 function picture(n,id){
  const N=PICS.length,cy=Math.floor((n-1)/N),order=shuffle([...PICS.keys()],rng(4211+cy*37)),r=rng(n*6121+29);
  const at=id??order[(n-1)%N],[name,vars,draw]=PICS[at],v=vars[r()*vars.length|0],[w,h]=size(n);

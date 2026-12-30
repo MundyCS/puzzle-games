@@ -1,5 +1,5 @@
 // Newest version when online, saved copy when offline.
-const C='inlay-1',F=['./','manifest.json','pictures.js','engine.js','game.js','j6.woff2','j7.woff2','icon.png','icon-192.png','icon-512.png'];
+const C='inlay-2',F=['./','manifest.json','pictures.js','engine.js','game.js','j6.woff2','j7.woff2','icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(registration.scope))return;

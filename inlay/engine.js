@@ -14,7 +14,12 @@ function place(L,S,i){const a=placeSet(L,S,i),c=L.cell[i];if(a.length){S.t[c]-=a
 const copy=S=>({g:S.g.slice(),t:{...S.t},cap:S.cap});
 const won=(L,S)=>S.g.every((c,i)=>c===L.cell[i]);
 const canPlace=(L,S)=>S.g.findIndex((c,i)=>!c&&S.t[L.cell[i]]);
-const stuck=(L,S)=>sum(S.t)>=S.cap&&canPlace(L,S)<0;
+// Board to board: gems of the cluster at i go straight to open spots of their color around j, without using the tray.
+function cluster(L,S,i){const g=S.g,c=g[i],f=j=>g[j]===c&&L.cell[j]!==c;return loose(L,g,i)?flood(L,i,f,f,1e9):[]}
+function move(L,S,i,j){const g=S.g,c=g[i];if(!loose(L,g,i)||g[j]||L.cell[j]!==c)return null;
+ const to=flood(L,j,k=>L.cell[k]===c&&(!g[k]||g[k]===c),k=>!g[k],1e9),from=cluster(L,S,i),n=Math.min(to.length,from.length);to.length=from.length=n;for(const k of from)g[k]=0;for(const k of to)g[k]=c;return{from,to}}
+function direct(L,S){const open={};S.g.forEach((c,i)=>{if(!c)open[L.cell[i]]=i});const i=S.g.findIndex((c,i)=>loose(L,S.g,i)&&open[c]!==undefined);return i<0?null:[i,open[S.g[i]]]}
+const stuck=(L,S)=>sum(S.t)>=S.cap&&canPlace(L,S)<0&&!direct(L,S);
 function placeAll(L,S){for(let i=0;i<S.g.length;i++){const c=L.cell[i];if(!S.g[i]&&S.t[c]){S.g[i]=c;if(!--S.t[c])delete S.t[c]}}}
 // Beam search. Returns the list of cells to pick up, in order, or null. Matching tray gems are always set as soon as they can be.
 function solve(L,S0,width=5,limit=4000){
@@ -62,4 +67,4 @@ function level(n){
  L.gems=scramble(L,r,big);
  let k=2;while(k<6&&!solve(L,{g:L.gems,t:{},cap:k*ROW},3,900))k++;
  L.min=k;L.hard=n>9&&n%5===0;L.rows=Math.max(k,L.hard?2:n<15?4:3);return L}
-if(typeof module!=='undefined')module.exports={level,solve,pick,place,placeAll,copy,won,stuck,sum,canPlace};
+if(typeof module!=='undefined')module.exports={level,solve,pick,place,placeAll,copy,won,stuck,sum,canPlace,move,direct};

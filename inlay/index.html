@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4a1030"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Inlay"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Inlay</title>
-<meta name="claude:search" content="Inlay is a one-player jewel sorting puzzle for a phone. A pixel picture is covered in clusters of gems that sit on the wrong colors. You lift clusters into a small tray and set them into open cells of their own color until the picture is finished. It has endless numbered levels, undo, hints, an extra tray row and a gallery of finished pictures, on a dark red velvet table. It is in the family of jewel coloring, gem sort and color by number games.">
+<meta name="claude:search" content="Inlay is a one-player jewel sorting puzzle for a phone. A pixel picture is covered in clusters of gems that sit on the wrong colors. You pick up clusters and place them on open cells of their own color, or hold them in a small tray, until the picture is finished. It has endless numbered levels, undo, hints, an extra tray row and a gallery of finished pictures, on a dark red velvet table. It is in the family of jewel coloring, gem sort and color by number games.">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <style>
 @font-face{font-family:Josefin;font-weight:600;font-display:swap;src:url(j6.woff2) format('woff2')}
@@ -53,10 +53,10 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 <div class="sheet" id="win" hidden><div class="card"><h2 id="winH"></h2><p id="winT"></p><button class="big go" id="bNext">Next picture</button></div></div>
 <div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
 <p>Every gem is sitting on the wrong color. Move them all home to finish the picture.</p>
-<p><b>Lift:</b> tap a cluster of gems. It goes to the tray and shows you the colors underneath.</p>
-<p><b>Set:</b> tap an open spot, and gems of that color fly in from the tray. You can also drag across open spots to fill them as you go.</p>
-<p><b>Look:</b> tap a color in the tray to see where it can go.</p>
-<p>The tray only holds so much. If a cluster is too big, just the gems closest to your finger go in.</p>
+<p><b>Pick up:</b> tap a cluster of gems. Open spots of the same color light up.</p>
+<p><b>Place:</b> tap a lit spot and the gems go straight there, or tap the tray to hold them for later. You can also drag them.</p>
+<p><b>From the tray:</b> tap any open spot, and gems of that color fly up to it. Tap a color in the tray to see where it fits.</p>
+<p>The tray only holds so much. Gems that go straight to the board don't use any of it.</p>
 <p>Stuck? Undo as far back as you like, add one tray row per level, or tap Hint. Tap Hint twice and it makes the move.</p>
 <button class="big go" data-shut>Got it</button></div></div>
 <div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Levels and settings"><h2>Pick a level</h2>

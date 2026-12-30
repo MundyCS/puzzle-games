@@ -1,7 +1,7 @@
 // Ant Crew: drawing, ants, touch, sound and saving. The rules are in engine.js.
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const KEY='crumb-save-1',MAPS=2,PACE=.2,EVERY=105;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
+const KEY='crumb-save-1',MAPS=2,PACE=.115,EVERY=160;     // pixels per millisecond, and the time between two ants of a crew. MAPS goes up when the pictures change
 let save={lv:1,done:[],sound:true,moves:[],seen:false,fast:1,t:0},L,S,hist=[],V=[],ants=[],took=[],puffs=[],spots={},hint=null,hand=false,over=0,told=false,asked=false,touched=false;
 let WALK=.02,W=0,H=0,dpr=1,z=12,bx=0,by=0,hx=0,hy=0,tw=70,th=46,sy=0,gy=0,rowH=54,T=0,raf=0,last=0;
 
@@ -53,7 +53,7 @@ function box(a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.f
 function shown(v){let n=v.n;for(const s of v.out)if(s<=T)n--;return n}
 function where(a){const d=(a.t2-a.t1)?(T<a.t1?(T-a.t0)*a.v:Math.max(0,a.len-(T-a.t1)*a.v)):0,back=T>=a.t1;let k=1;while(k<a.cum.length-1&&a.cum[k]<d)k++;const p=a.p[k-1],q=a.p[k],s=a.cum[k]-a.cum[k-1]||1,f=Math.min(1,Math.max(0,(d-a.cum[k-1])/s)),dx=q[0]-p[0],dy=q[1]-p[1],m=Math.hypot(dx,dy)||1,o=a.lane*z*(back?-1:1);
  return[p[0]+dx*f-dy/m*o,p[1]+dy*f+dx/m*o,Math.atan2(dy,dx)+(back?Math.PI:0)]}
-function frame(now){raf=0;const dt=Math.min(50,now-(last||now-16));last=now;let busy=ants.length>0;if(busy||V.some(v=>v&&v.out.some(s=>s>T)))T+=dt*(calm?6:save.fast);
+function frame(now){raf=0;const dt=Math.min(50,now-(last||now-16));last=now;let busy=ants.length>0;if(busy||V.some(v=>v&&v.out.some(s=>s>T)))T+=dt*save.fast;
  const ease=1-Math.exp(-dt/70),pulse=.5+.5*Math.sin(now/170);
  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
  const e=z*.6,tx=bx-e,ty=by-e,w=z*L.w+e*2,h=z*L.h+e*2;     // enamel tray

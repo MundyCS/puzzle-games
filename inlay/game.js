@@ -44,9 +44,12 @@ function fit(){const r=cv.getBoundingClientRect();if(!r.width||!L)return;dpr=Mat
  const th=rows*tz+14;z=Math.min((W-18)/L.w,(H-th-32)/L.h);z=Math.floor(z*dpr)/dpr;
  const tot=z*L.h+th+18,top=Math.max(8,(H-tot)/2);bx=(W-z*L.w)/2;by=top;tx=(W-tz*ROW)/2;ty=by+z*L.h+18+7;seat(true);paint()}
 const slot=i=>[tx+(i%ROW)*tz,ty+(i/ROW|0)*tz],spot=i=>[bx+(i%L.w)*z,by+(i/L.w|0)*z];
-function seat(jump){tray.forEach((t,i)=>{[t.X,t.Y]=slot(i);if(jump){t.x=t.X;t.y=t.Y;t.s=tz;t.at=0}})}
+function seat(jump){tray.forEach((t,i)=>{[t.X,t.Y]=slot(i);if(jump){t.f=null;t.x=t.X;t.y=t.Y;t.s=tz;t.at=0}})}
 
 /* ---------- drawing ---------- */
+function path(p,x0,y0,s0,x1,y1,s1){            // first a quick lift, then a shallow arc
+ const u=Math.min(1,p/.24),q=Math.max(0,(p-.16)/.84),e=q<.5?2*q*q:1-2*(1-q)**2,up=z*.7*u*(1-e)+Math.sin(e*Math.PI)*Math.min(34,Math.hypot(x1-x0,y1-y0)*.14),s=(s0+(s1-s0)*e)*(1+.18*Math.sin(Math.min(1,p*1.05)*Math.PI)),m=s0+(s1-s0)*e;
+ return[x0+(x1-x0)*e+(m-s)/2,y0+(y1-y0)*e-up+(m-s)/2,s]}
 function wake2(){if(!raf)raf=requestAnimationFrame(frame)}
 const paint=()=>wake2();
 function box(a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
@@ -72,15 +75,21 @@ function frame(now){raf=0;let busy=false;const dt=Math.min(40,now-(last||now-16)
  const th=rows*tz;box(tx-9,ty-5,tz*ROW+18,th+16,16,'#0005');box(tx-9,ty-8,tz*ROW+18,th+16,16,'#b98426');box(tx-7.5,ty-6.5,tz*ROW+15,th+13,15,'#3a0b22');
  for(let i=0;i<S.cap;i++){const[a,b]=slot(i);x.fillStyle='#1b0410';x.beginPath();x.arc(a+tz/2,b+tz/2,tz*.38,0,7);x.fill();x.fillStyle='#6d2145';x.beginPath();x.arc(a+tz/2,b+tz*.56,tz*.32,0,7);x.fill();x.fillStyle='#2a0718';x.beginPath();x.arc(a+tz/2,b+tz*.5,tz*.32,0,7);x.fill()}
  const k=calm?1:1-Math.exp(-dt/52);
- for(const t of tray){if(t.at>now){busy=true}else{t.x+=(t.X-t.x)*k;t.y+=(t.Y-t.y)*k;t.s+=(tz*.9-t.s)*k;if(Math.abs(t.X-t.x)+Math.abs(t.Y-t.y)+Math.abs(tz*.9-t.s)>.4)busy=true;else{t.x=t.X;t.y=t.Y;t.s=tz*.9}}
+ const air=[];
+ for(const t of tray){if(t.f){busy=true;const p=(now-t.f.at)/t.f.d;if(p<1){const q=path(Math.max(0,p),t.f.x,t.f.y,t.f.s,t.X+tz*.05,t.Y+tz*.05,tz*.9);[t.x,t.y,t.s]=q;air.push(t);continue}t.f=null;t.x=t.X;t.y=t.Y;t.s=tz*.9}
+  if(t.at>now){busy=true}else{t.x+=(t.X-t.x)*k;t.y+=(t.Y-t.y)*k;t.s+=(tz*.9-t.s)*k;if(Math.abs(t.X-t.x)+Math.abs(t.Y-t.y)+Math.abs(tz*.9-t.s)>.4)busy=true;else{t.x=t.X;t.y=t.Y;t.s=tz*.9}}
   const on=sel&&sel.tray&&sel.c===t.c,d=t.s*(on?1+.1*pulse:1);if(on)busy=true;const h=t.s>=tz*.88?tz:t.s/.9;x.drawImage(sprite(t.c,tz),t.x+(h-d)/2,t.y+(h-d)/2,d,d)}
- // gems on the way home
+ // gems in the air
+ for(const t of air.reverse())x.drawImage(sprite(t.c,tz),t.x,t.y,t.s,t.s);
  fly=fly.filter(f=>f.at+f.d>now);
- for(const f of fly){busy=true;const p=Math.max(0,(now-f.at)/f.d),e=p<.5?2*p*p:1-2*(1-p)**2,[X,Y]=spot(f.i),s=f.s+(z-f.s)*e;x.drawImage(sprite(f.c,tz),f.x+(X-f.x)*e,f.y+(Y-f.y)*e-Math.sin(e*Math.PI)*22,s,s)}
+ for(let n=fly.length-1;n>=0;n--){const f=fly[n];busy=true;const p=Math.max(0,(now-f.at)/f.d),[X,Y]=spot(f.i),q=path(p,f.x,f.y,f.s,X,Y,z);x.drawImage(sprite(f.c,tz),q[0],q[1],q[2],q[2])}
  if(press&&press.moved&&sel){const d=tz*1.15;x.drawImage(sprite(sel.c,tz),press.x-d/2,press.y-d/2-tz*.9,d,d)}
  if(busy||(press&&!press.drag))wake2();else last=0}
 
 /* ---------- moves ---------- */
+// Gems travel as a stream: each one lifts, then follows the gem ahead of it. Big clusters stream faster, so the whole move takes about the same time.
+const AIR=calm?1:330,span=n=>calm?0:Math.min((n-1)*42,540),gap=n=>n>1?span(n)/(n-1):0;
+function chime(n){const m=Math.min(n,12),step=m>1?span(n)/(m-1)/1000:0;for(let k=0;k<m;k++)ping(NOTE[Math.floor(k*NOTE.length/m)],AIR/1000+k*step,.045,.2)}
 function say(t,ms=2600){const e=$('say');e.textContent=t;e.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('show'),ms)}
 function info(){const n=S.g.reduce((a,c,i)=>a+(c!==L.cell[i]),0);$('lv').textContent='Level '+L.n;$('sub').textContent=n?n+(n===1?' gem':' gems')+' to place'+(L.hard?', small tray':''):'Finished';
  $('bUndo').disabled=!hist.length||!!wonAt;$('bRow').disabled=S.extra||!!wonAt;$('bHint').disabled=!!wonAt;$('bHint').classList.toggle('on',!!hint)}
@@ -89,21 +98,21 @@ function build(){                                   // tray pieces from the coun
  const order=[...new Set(tray.map(t=>t.c))];for(const c in S.t)if(!order.includes(c))order.push(c);tray=[];for(const c of order)for(let i=0;i<(S.t[c]||0);i++)tray.push({c,x:0,y:0,s:tz,at:0});seat(true)}
 function doPick(i){sel=null;const c=S.g[i],b=copy(S),ex=S.extra,all=pick(L,S,i);if(!all.length)return false;hist.push({m:i,s:b,x:ex});
  const now=performance.now();let at=tray.length;for(let k=tray.length-1;k>=0;k--)if(tray[k].c===c){at=k+1;break}
- tray.splice(at,0,...all.map((j,k)=>{const[X,Y]=spot(j);return{c,x:X,y:Y,s:z,at:calm?0:now+Math.min(k*9,240)}}));seat();
- const n=Math.min(all.length,6);for(let k=0;k<n;k++)ping(NOTE[5-k>0?5-k:0]/2,k*.035,.04,.12);after();
+ tray.splice(at,0,...all.map((j,k)=>{const[X,Y]=spot(j);return{c,x:X,y:Y,s:z,at:0,f:{x:X,y:Y,s:z,at:now+k*gap(all.length),d:AIR}}}));seat();
+ chime(all.length);after();
  const more=all.some(j=>L.nb[j].some(m=>S.g[m]===c&&L.cell[m]!==c));if(more)say('The tray is full, so '+all.length+(all.length===1?' gem':' gems')+' went in');return true}
 const log=(m,b,ex,drag)=>hist.push({m,s:b,x:ex,drag,join:drag&&!!hist.length&&!!hist[hist.length-1].drag&&hist[hist.length-1].drag===drag});
 function doMove(i,j,drag){const c=S.g[i],b=copy(S),ex=S.extra,r=move(L,S,i,j);if(!r)return false;log([i,j],b,ex,drag);
- const now=performance.now();r.to.forEach((k,n)=>{const[X,Y]=spot(r.from[n]),at=now+(calm?0:Math.min(n*14,420)),d=calm?1:340;land[k]=at+d;fly.push({i:k,c,x:X,y:Y,s:z,at,d})});
- const n=Math.min(r.to.length,8);for(let k=0;k<n;k++)ping(NOTE[k],.3+k*Math.min(.055,.42/n),.05);
+ const now=performance.now();r.to.forEach((k,n)=>{const[X,Y]=spot(r.from[n]),at=now+n*gap(r.to.length),d=AIR;land[k]=at+d;fly.push({i:k,c,x:X,y:Y,s:z,at,d})});
+ chime(r.to.length);
  const rest=sel&&sel.set?sel.set.filter(k=>loose(L,S.g,k)&&S.g[k]===c):[];sel=null;if(rest.length)choose(rest[0]);after();return true}
 function choose(i){sel={i,c:S.g[i],set:cluster(L,S,i)};hint=null}
 function doPlace(i,drag){const c=L.cell[i],b=copy(S),ex=S.extra,all=place(L,S,i);if(!all.length)return false;log(i,b,ex,drag);if(sel&&sel.tray&&!S.t[sel.c])sel=null;
  const now=performance.now(),own=tray.filter(t=>t.c===c).slice(-all.length).reverse();tray=tray.filter(t=>!own.includes(t));
- all.forEach((j,k)=>{const t=own[k],at=now+(calm?0:Math.min(k*14,420)),d=calm?1:340;land[j]=at+d;fly.push({i:j,c,x:t.x,y:t.y,s:t.s,at,d})});seat();
- const n=Math.min(all.length,8);for(let k=0;k<n;k++)ping(NOTE[k],.3+k*Math.min(.055,.42/n),.05);after();return true}
+ all.forEach((j,k)=>{const t=own[k],at=now+k*gap(all.length),d=AIR;land[j]=at+d;fly.push({i:j,c,x:t.x,y:t.y,s:t.s,at,d})});seat();for(const t of tray)if(t.x!==t.X||t.y!==t.Y)t.at=now+span(all.length);
+ chime(all.length);after();return true}
 function after(){touched=true;hint=null;info();paint();
- if(won(L,S)){wonAt=performance.now()+(calm?0:800);if(!save.done.includes(L.n))save.done.push(L.n);hist=[];save.lv=L.n+1;store();info();
+ if(won(L,S)){wonAt=performance.now()+(calm?0:900);if(!save.done.includes(L.n))save.done.push(L.n);hist=[];save.lv=L.n+1;store();info();
   setTimeout(()=>{NOTE.concat(1568).forEach((f,k)=>ping(f,k*.09,.06,.6))},800);const n=L.n;
   setTimeout(()=>{if(L.n!==n||!wonAt)return;$('winH').textContent=L.name;$('winT').textContent='Level '+n+' is finished. '+L.cell.length+' gems, all home.';$('win').hidden=false},2300);return}
  store();if(stuck(L,S))setTimeout(()=>say(S.extra?'The tray is full and nothing in it fits yet. Undo a step or two.':'The tray is full and nothing in it fits yet. Undo, or add a row.',5000),350)}

@@ -1,0 +1,155 @@
+// Inlay: drawing, touch, sound and saving. The rules are in engine.js.
+{
+const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KEY='inlay-save-1';
+let save={lv:1,done:[],sound:true,moves:[],seen:false,t:0},L,S,hist=[],tray=[],fly=[],land={},press=null,glow=null,hint=null,wonAt=0,asked=false,touched=false;
+let W=0,H=0,dpr=1,z=14,bx=0,by=0,tz=28,tx=0,ty=0,rows=3,raf=0,last=0;
+
+/* ---------- saving: this browser, plus the Claude account copy when there is one ---------- */
+let cloud=null,cloudT=0;
+const good=s=>s&&typeof s==='object'&&Number.isInteger(s.lv)&&s.lv>0&&Array.isArray(s.done)&&Array.isArray(s.moves);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(good(s))save={...save,...s}}catch{}
+function store(){save.t=Date.now();save.moves=hist.map(h=>h.m);try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}
+ if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>cloud.set({json:JSON.stringify(save),t:save.t}).catch(()=>{}),1200)}}
+(async()=>{try{const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');if(!db||!user)return;
+ const ref=db.doc('data/users/'+await user.id()+'/inlay'),snap=await ref.get();
+ if(snap.exists){const d=snap.data(),s=JSON.parse(d.json);if(good(s)&&s.t>save.t&&!touched){save={...save,...s};start(save.lv,save.moves)}}
+ cloud=ref}catch{}})();
+
+/* ---------- sound ---------- */
+let ac;
+function wake(){if(save.sound)try{ac??=new(window.AudioContext||window.webkitAudioContext);if(ac.state==='suspended')ac.resume()}catch{}}
+function ping(f,at=0,v=.06,d=.22){if(!ac||!save.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),p=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;p.frequency.value=f*2.76;p.type=o.type='sine';g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);p.connect(g);g.connect(ac.destination);o.start(t);p.start(t);o.stop(t+d);p.stop(t+d)}
+const NOTE=[523,587,659,784,880,1047,1175,1319];
+
+/* ---------- gem pictures, cut once per size ---------- */
+let art={};
+const mix=(h,t,a)=>{const n=parseInt(h.slice(1),16),m=t?255:0;return'rgb('+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(m-v)*a))+')'};
+function sprite(c,s,set){const k=c+s.toFixed(2)+(set?'h':'');if(art[k])return art[k];
+ const q=document.createElement('canvas'),n=Math.max(2,Math.ceil(s*dpr));q.width=q.height=n;const g=q.getContext('2d'),h=GEMS[c];
+ const oct=(r,k)=>{const a=n/2,b=r*k;return[[-b,-r],[b,-r],[r,-b],[r,b],[b,r],[-b,r],[-r,b],[-r,-b]].map(p=>[a+p[0],a+p[1]])};
+ const poly=(p,f)=>{g.fillStyle=f;g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fill()};
+ if(set){g.fillStyle=h;g.fillRect(0,0,n,n)}
+ const o=oct(n*(set?.5:.47),set?.72:.5),i=oct(n*.27,.52),dark=c==='k',sh=[.42,.12,-.1,-.3,-.36,-.26,-.04,.24];
+ if(!set)poly(oct(n*.5,.5),mix(h,0,.5));
+ for(let e=0;e<8;e++){const f=(e+1)%8,a=sh[(e+0)%8]*(set?.6:1)*(dark?.55:1);poly([o[e],o[f],i[f],i[e]],a>0?mix(h,1,a):mix(h,0,-a))}
+ poly(i,mix(h,1,set?.1:dark?.12:.2));
+ g.fillStyle='rgba(255,255,255,'+(set?.28:.5)+')';g.beginPath();g.ellipse(n*.38,n*.33,n*.1,n*.055,-.6,0,7);g.fill();
+ return art[k]=q}
+
+/* ---------- layout ---------- */
+function fit(){const r=cv.getBoundingClientRect();if(!r.width||!L)return;dpr=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;art={};
+ rows=S.cap/ROW;const wide=Math.min(W-20,620);tz=Math.min((wide-16)/ROW,40);
+ const max=H-30-6;tz=Math.min(tz,max*.3/rows);
+ const th=rows*tz+14;z=Math.min((W-18)/L.w,(H-th-32)/L.h);z=Math.floor(z*dpr)/dpr;
+ const tot=z*L.h+th+18,top=Math.max(8,(H-tot)/2);bx=(W-z*L.w)/2;by=top;tx=(W-tz*ROW)/2;ty=by+z*L.h+18+7;seat(true);paint()}
+const slot=i=>[tx+(i%ROW)*tz,ty+(i/ROW|0)*tz],spot=i=>[bx+(i%L.w)*z,by+(i/L.w|0)*z];
+function seat(jump){tray.forEach((t,i)=>{[t.X,t.Y]=slot(i);if(jump){t.x=t.X;t.y=t.Y;t.s=tz;t.at=0}})}
+
+/* ---------- drawing ---------- */
+function wake2(){if(!raf)raf=requestAnimationFrame(frame)}
+const paint=()=>wake2();
+function box(a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
+function frame(now){raf=0;let busy=false;const dt=Math.min(40,now-(last||now-16));last=now;
+ x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ const bw=z*L.w,bh=z*L.h;
+ box(bx-6,by-2,bw+12,bh+12,12,'#0005');box(bx-6,by-6,bw+12,bh+12,11,'#b98426');box(bx-5,by-5,bw+10,bh+10,10,'#f7d078');box(bx-3,by-3,bw+6,bh+6,8,'#7a4f12');
+ const pulse=.5+.5*Math.sin(now/170),lift=press&&press.set?new Set(press.set):null;
+ const wave=wonAt?(now-wonAt)/28:0;
+ for(let i=0;i<S.g.length;i++){const[a,b]=spot(i),t=L.cell[i],c=S.g[i],held=land[i]>now;
+  if(held)busy=true;
+  x.fillStyle=GEMS[t];x.fillRect(a,b,z+.3,z+.3);
+  if(!c||held){                                   // open spot: sunk into the board
+   x.fillStyle=t==='k'?'#0007':'#0000003d';x.fillRect(a,b,z+.3,z+.3);x.fillStyle=t==='k'?'#ffffff2b':'#ffffff3a';x.beginPath();x.arc(a+z/2,b+z/2,z*.14,0,7);x.fill();
+   if(!c&&((glow&&glow.c===t)||(hint&&hint.open===t))){x.fillStyle='rgba(255,255,255,'+(.25+.5*pulse)+')';x.fillRect(a+1,b+1,z-2,z-2);busy=true}}
+  else if(c===t)x.drawImage(sprite(c,z,true),a,b,z,z);
+  else if(!lift?.has(i)){let d=z*.94,up=0;if(hint?.set?.has(i)){d=z*(1+.16*pulse);busy=true;x.fillStyle='#fff';x.fillRect(a,b,z,z)}
+   const m=(z-d)/2;x.drawImage(sprite(c,z),a+m,b+m-up,d,d)}
+  if(wave){const w=wave-(i%L.w)-(i/L.w|0);if(w>0&&w<7){x.fillStyle='rgba(255,255,255,'+.75*(1-Math.abs(w-3)/4)+')';x.fillRect(a,b,z,z)}if(w<8)busy=true}}
+ if(lift)for(const i of lift){const[a,b]=spot(i);x.fillStyle='#0004';x.fillRect(a,b,z,z)}
+ if(lift)for(const i of lift){const[a,b]=spot(i),d=z*1.12;x.drawImage(sprite(press.c,z),a+(z-d)/2,b+(z-d)/2-z*.28,d,d)}
+ // tray
+ const th=rows*tz;box(tx-9,ty-5,tz*ROW+18,th+16,16,'#0005');box(tx-9,ty-8,tz*ROW+18,th+16,16,'#b98426');box(tx-7.5,ty-6.5,tz*ROW+15,th+13,15,'#3a0b22');
+ for(let i=0;i<S.cap;i++){const[a,b]=slot(i);x.fillStyle='#1b0410';x.beginPath();x.arc(a+tz/2,b+tz/2,tz*.38,0,7);x.fill();x.fillStyle='#6d2145';x.beginPath();x.arc(a+tz/2,b+tz*.56,tz*.32,0,7);x.fill();x.fillStyle='#2a0718';x.beginPath();x.arc(a+tz/2,b+tz*.5,tz*.32,0,7);x.fill()}
+ const k=calm?1:1-Math.exp(-dt/52);
+ for(const t of tray){if(t.at>now){busy=true}else{t.x+=(t.X-t.x)*k;t.y+=(t.Y-t.y)*k;t.s+=(tz*.9-t.s)*k;if(Math.abs(t.X-t.x)+Math.abs(t.Y-t.y)+Math.abs(tz*.9-t.s)>.4)busy=true;else{t.x=t.X;t.y=t.Y;t.s=tz*.9}}
+  const on=glow&&glow.c===t.c,d=t.s*(on?1+.1*pulse:1),h=t.s>=tz*.88?tz:t.s/.9;x.drawImage(sprite(t.c,tz),t.x+(h-d)/2,t.y+(h-d)/2,d,d)}
+ // gems on the way home
+ fly=fly.filter(f=>f.at+f.d>now);
+ for(const f of fly){busy=true;const p=Math.max(0,(now-f.at)/f.d),e=p<.5?2*p*p:1-2*(1-p)**2,[X,Y]=spot(f.i),s=f.s+(z-f.s)*e;x.drawImage(sprite(f.c,tz),f.x+(X-f.x)*e,f.y+(Y-f.y)*e-Math.sin(e*Math.PI)*22,s,s)}
+ if(glow&&now>glow.end){glow=null;busy=true}
+ if(busy||press)wake2();else last=0}
+
+/* ---------- moves ---------- */
+function say(t,ms=2600){const e=$('say');e.textContent=t;e.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('show'),ms)}
+function info(){const n=S.g.reduce((a,c,i)=>a+(c!==L.cell[i]),0);$('lv').textContent='Level '+L.n;$('sub').textContent=n?n+(n===1?' gem':' gems')+' to place'+(L.hard?', small tray':''):'Finished';
+ $('bUndo').disabled=!hist.length||!!wonAt;$('bRow').disabled=S.extra||!!wonAt;$('bHint').disabled=!!wonAt;$('bHint').classList.toggle('on',!!hint)}
+const snap=m=>hist.push({m,s:copy(S),x:S.extra});
+function build(){                                   // tray pieces from the counts, keeping the order colors arrived in
+ const order=[...new Set(tray.map(t=>t.c))];for(const c in S.t)if(!order.includes(c))order.push(c);tray=[];for(const c of order)for(let i=0;i<(S.t[c]||0);i++)tray.push({c,x:0,y:0,s:tz,at:0});seat(true)}
+function doPick(i){const c=S.g[i],b=copy(S),ex=S.extra,all=pick(L,S,i);if(!all.length)return false;hist.push({m:i,s:b,x:ex});
+ const now=performance.now();let at=tray.length;for(let k=tray.length-1;k>=0;k--)if(tray[k].c===c){at=k+1;break}
+ tray.splice(at,0,...all.map((j,k)=>{const[X,Y]=spot(j);return{c,x:X,y:Y,s:z,at:calm?0:now+Math.min(k*9,240)}}));seat();
+ const n=Math.min(all.length,6);for(let k=0;k<n;k++)ping(NOTE[5-k>0?5-k:0]/2,k*.035,.04,.12);after();
+ const more=all.some(j=>L.nb[j].some(m=>S.g[m]===c&&L.cell[m]!==c));if(more)say('The tray is full, so '+all.length+(all.length===1?' gem':' gems')+' went in');return true}
+function doPlace(i,quiet){const c=L.cell[i],b=copy(S),ex=S.extra,all=place(L,S,i);if(!all.length)return false;if(!quiet||!hist.length||!hist[hist.length-1].drag)hist.push({m:i,s:b,x:ex,drag:quiet});else hist.push({m:i,s:b,x:ex,drag:true,join:true});
+ const now=performance.now(),own=tray.filter(t=>t.c===c).slice(-all.length).reverse();tray=tray.filter(t=>!own.includes(t));
+ all.forEach((j,k)=>{const t=own[k],at=now+(calm?0:Math.min(k*14,420)),d=calm?1:340;land[j]=at+d;fly.push({i:j,c,x:t.x,y:t.y,s:t.s,at,d})});seat();
+ const n=Math.min(all.length,8);for(let k=0;k<n;k++)ping(NOTE[k],.3+k*Math.min(.055,.42/n),.05);after();return true}
+function after(){touched=true;hint=null;glow=null;info();paint();
+ if(won(L,S)){wonAt=performance.now()+(calm?0:800);if(!save.done.includes(L.n))save.done.push(L.n);hist=[];save.lv=L.n+1;store();info();
+  setTimeout(()=>{NOTE.concat(1568).forEach((f,k)=>ping(f,k*.09,.06,.6))},800);const n=L.n;
+  setTimeout(()=>{if(L.n!==n||!wonAt)return;$('winH').textContent=L.name;$('winT').textContent='Level '+n+' is finished. '+L.cell.length+' gems, all home.';$('win').hidden=false},2300);return}
+ store();if(stuck(L,S))setTimeout(()=>say(S.extra?'The tray is full and nothing in it fits yet. Undo a step or two.':'The tray is full and nothing in it fits yet. Undo, or add a row.',5000),350)}
+function undo(){if(!hist.length||wonAt)return;let h;do h=hist.pop();while(h.join&&hist.length);const cap=h.s.cap;S=h.s;S.extra=h.x;hint=glow=null;fly=[];land={};build();touched=true;store();info();if(cap!==rows*ROW)fit();paint();ping(392,0,.04,.12)}
+function row(){if(S.extra||wonAt)return;snap('+');S.cap+=ROW;S.extra=true;touched=true;hint=null;store();info();fit();say('One more tray row for this level')}
+function tip(){if(wonAt)return;wake();
+ if(hint){const h=hint;hint=null;if(h.open!=null)doPlace(h.i);else doPick(h.i);return}
+ const o=canPlace(L,S);if(o>=0){hint={open:L.cell[o],i:o};info();paint();say('These spots match gems in your tray. Tap Hint again to set them.');return}
+ const p=sum(S.t)<S.cap&&solve(L,S,5,1500);
+ if(p&&p.length){hint={i:p[0],set:new Set(pickSet(L,S,p[0]))};info();paint();say('Lift this cluster next. Tap Hint again to do it.')}
+ else say(S.extra?'No way through from here. Undo a few steps, then try Hint again.':'No way through from here. Undo a few steps, or add a row.',4200)}
+function start(n,moves){L=level(n);S={g:L.gems.slice(),t:{},cap:L.rows*ROW};S.extra=false;hist=[];tray=[];fly=[];land={};press=glow=hint=null;wonAt=0;asked=false;$('win').hidden=true;
+ for(const m of moves||[]){if(m==='+'){if(S.extra)break;snap('+');S.cap+=ROW;S.extra=true;continue}
+  if(!Number.isInteger(m)||m<0||m>=S.g.length)break;const b=copy(S),e=S.extra,a=S.g[m]?pick(L,S,m):place(L,S,m);if(!a.length)break;hist.push({m,s:b,x:e})}
+ save.lv=n;build();info();fit()}
+
+/* ---------- touch ---------- */
+const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function find(px,py,ok,reach){const u=(px-bx)/z,v=(py-by)/z,a=Math.floor(u),b=Math.floor(v);let best=-1,bd=reach;
+ for(let j=b-2;j<=b+2;j++)for(let i=a-2;i<=a+2;i++)if(i>=0&&j>=0&&i<L.w&&j<L.h&&ok(j*L.w+i)){const d=i===a&&j===b?0:Math.hypot(u-i-.5,v-j-.5);if(d<bd){bd=d;best=j*L.w+i}}return best}
+const isOpen=i=>!S.g[i]&&S.t[L.cell[i]]>0,isLoose=i=>loose(L,S.g,i);
+cv.addEventListener('pointerdown',e=>{if(wonAt||press||!e.isPrimary)return;wake();const[px,py]=xy(e);try{cv.setPointerCapture(e.pointerId)}catch{}
+ if(py>ty-8){const k=(Math.floor((py-ty)/tz))*ROW+Math.floor((px-tx)/tz),t=tray[k];if(t&&px>=tx){const n=S.g.reduce((a,c,i)=>a+(!c&&L.cell[i]===t.c),0);glow={c:t.c,end:performance.now()+1900};hint=null;info();paint();if(!n)say('No open spots for this color yet')}return}
+ const i=find(px,py,j=>isOpen(j)||isLoose(j),1.7);if(i<0){const j=find(px,py,j=>!S.g[j],.8);if(j>=0)say('No gems of this color in the tray yet');return}
+ if(isOpen(i)){press={drag:true};doPlace(i,true);return}
+ if(sum(S.t)>=S.cap){say(canPlace(L,S)>=0?'The tray is full. Set some gems first.':'The tray is full. Undo, or add a row.');return}
+ press={i,c:S.g[i],set:pickSet(L,S,i),px,py};paint()});
+cv.addEventListener('pointermove',e=>{if(!press||!e.isPrimary)return;const[px,py]=xy(e);if(press.drag){const i=find(px,py,isOpen,.9);if(i>=0)doPlace(i,true);return}
+ if(Math.hypot(px-press.px,py-press.py)>Math.max(26,z*1.8)){press=null;paint()}});
+cv.addEventListener('pointerup',e=>{if(!press||!e.isPrimary)return;const p=press;press=null;if(!p.drag)doPick(p.i);paint()});
+cv.addEventListener('pointercancel',()=>{press=null;paint()});
+
+/* ---------- buttons and sheets ---------- */
+const show=i=>{$(i).hidden=false},shut=()=>{for(const s of['help','menu','gal'])$(s).hidden=true;if(!save.seen){save.seen=true;store()}};
+document.querySelectorAll('[data-shut]').forEach(b=>b.onclick=shut);
+for(const s of['help','menu','gal'])$(s).onclick=e=>{if(e.target===$(s))shut()};
+addEventListener('keydown',e=>{if(e.key==='Escape')shut();else if(e.key==='z'&&(e.metaKey||e.ctrlKey))undo()});
+$('bUndo').onclick=()=>{wake();undo()};$('bHint').onclick=tip;$('bRow').onclick=row;
+$('bAgain').onclick=()=>{if(hist.length>6&&!asked){asked=true;say('Tap Restart again to clear this level');setTimeout(()=>asked=false,3000);return}touched=true;start(L.n);store()};
+$('bNext').onclick=()=>{wake();start(L.n+1);store()};
+$('bHelp').onclick=()=>show('help');
+const label=()=>$('tSound').textContent='Sound: '+(save.sound?'on':'off');
+$('tSound').onclick=()=>{save.sound=!save.sound;label();store();wake();ping(880)};
+const clamp=v=>Math.max(1,Math.min(9999,Math.round(+v)||1));
+$('bMenu').onclick=()=>{$('lvIn').value=L.n;label();const n=save.done.length;$('stat').textContent=n?n+(n===1?' picture':' pictures')+' finished. Jump to any level you like.':'Jump to any level you like. Later ones are bigger and tighter.';show('menu')};
+$('bDown').onclick=()=>$('lvIn').value=clamp($('lvIn').value-1);$('bUp').onclick=()=>$('lvIn').value=clamp(+$('lvIn').value+1);
+$('bGo').onclick=()=>{const n=clamp($('lvIn').value);shut();touched=true;if(n!==L.n||wonAt){start(n);store()}};
+$('lvIn').onkeydown=e=>{if(e.key==='Enter')$('bGo').click()};
+$('bGal').onclick=()=>{$('menu').hidden=true;const d=save.done.slice(-90).reverse();$('galT').textContent=d.length?'Tap one to play it again.':'Nothing here yet. Finish a picture and it hangs here.';const g=$('grid');g.textContent='';
+ for(const n of d){const p=picture(n),b=document.createElement('button'),q=document.createElement('canvas');q.width=p.w;q.height=p.h;const c=q.getContext('2d');p.cell.forEach((k,i)=>{c.fillStyle=GEMS[k];c.fillRect(i%p.w,i/p.w|0,1,1)});b.append(q,n+'. '+p.name);b.onclick=()=>{shut();touched=true;start(n);store()};g.append(b)}show('gal')};
+new ResizeObserver(fit).observe($('stage'));
+start(save.lv,save.moves);if(!save.seen)show('help');
+if(location.hostname.endsWith('github.io')){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
+window.inlay={get L(){return L},get S(){return S},get geo(){return{bx,by,z,tx,ty,tz}},start};
+}

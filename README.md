@@ -1,3 +1,3 @@
 # Puzzle games
 
-Two browser puzzle games, no ads: Lug Nuts and Patch Pups. Progress is saved on each player's own device.
+Three browser puzzle games, no ads: Lug Nuts, Patch Pups and Inlay. Progress is saved on each player's own device.

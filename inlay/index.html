@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4a1030"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Inlay"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Inlay</title>
+<meta name="claude:search" content="Inlay is a one-player jewel sorting puzzle for a phone. A pixel picture is covered in clusters of gems that sit on the wrong colors. You lift clusters into a small tray and set them into open cells of their own color until the picture is finished. It has endless numbered levels, undo, hints, an extra tray row and a gallery of finished pictures, on a dark red velvet table. It is in the family of jewel coloring, gem sort and color by number games.">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>
+@font-face{font-family:Josefin;font-weight:600;font-display:swap;src:url(j6.woff2) format('woff2')}
+@font-face{font-family:Josefin;font-weight:700;font-display:swap;src:url(j7.woff2) format('woff2')}
+:root{color-scheme:dark;--ink:#fff3ee;--brass:#f0bd4f;--velvet:#2b0819;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#2b0819}
+body{font:600 17px/1.4 Josefin,system-ui,sans-serif;color:var(--ink);background:radial-gradient(95% 60% at 50% 38%,#8a2350 0,#561335 52%,#2b0819 100%) fixed;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--st) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px 4px;width:100%;max-width:720px;margin:auto}
+h1{font:700 30px/1 Josefin,system-ui,sans-serif;margin:0;flex:1}
+h1 small{display:block;font:600 16px/1.2 Josefin,system-ui,sans-serif;margin-top:4px;color:#f2c9d6}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sq{width:46px;height:46px;border-radius:50%;background:#1d0410a8;display:grid;place-items:center;padding:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+#stage{flex:1;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+header{position:relative}#say{position:absolute;z-index:2;left:10px;right:124px;top:6px;min-height:56px;display:grid;align-content:center;background:#fff4ee;color:#35091f;border-radius:16px;padding:7px 14px 4px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1}
+nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:2px auto calc(10px + var(--sb));padding:5px;border-radius:24px;background:#1d0410a8}
+nav button{flex:1;height:58px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:5px;font-size:15px;line-height:1;padding:0}
+nav button:active{background:#ffffff1f}nav button:disabled{opacity:.38}nav button.on{background:var(--brass);color:#2b0819}
+.sheet{position:fixed;inset:0;z-index:5;background:#16020bc4;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
+.card{width:min(100%,380px);background:#fff4ee;color:#35091f;border-radius:26px;padding:24px;box-shadow:0 24px 60px #0009}
+.card h2{font:700 30px/1.05 Josefin,system-ui,sans-serif;margin:0 0 10px}
+.card p{margin:0 0 12px;text-wrap:pretty}
+.big{display:block;width:100%;min-height:52px;border-radius:16px;background:#f0d6d9;font-weight:700;font-size:18px;padding:4px 8px 0;margin-top:12px;color:#35091f}
+.big:active{filter:brightness(.92)}.big.go{background:var(--brass)}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px}.row .big{margin:0;flex:1}.row .step{flex:0 0 54px}
+input[type=number]{flex:1;height:52px;border-radius:16px;border:2px solid #c99aa8;background:#fff;color:#35091f;font:700 22px Josefin,sans-serif;padding-top:6px;text-align:center;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+#win{background:none;align-items:end;pointer-events:none}#win .card{pointer-events:auto;text-align:center;padding:20px;animation:rise .4s ease-out}#win p{margin:0}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:52vh;overflow:auto;margin:4px 0}
+#grid button{background:none;padding:0;font-size:14px;line-height:1.15}#grid canvas{width:100%;display:block;border-radius:8px;margin-bottom:6px;image-rendering:pixelated}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<header><div id="say" aria-live="polite"></div><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
+<button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.5 11.500Q11 6 16.5 6T22 11.300Q22 15 16.3 17.500V20M16.3 26v.2"/></svg></button>
+<button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
+<div id="stage"><canvas id="cv" role="img" aria-label="Jewel board and tray"></canvas></div>
+<nav>
+<button id="bUndo"><svg viewBox="0 0 32 32"><path d="M10 5L4 11l6 6M4.5 11H18a8.5 8.5 0 0 1 0 17h-7"/></svg>Undo</button>
+<button id="bHint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-4-5-4-11a8 8 0 0 1 16 0c0 6-4 7-4 11zM13 28h6"/></svg>Hint</button>
+<button id="bRow"><svg viewBox="0 0 32 32"><path d="M4 7h24v7H4zM16 19v10M11 24h10"/></svg>Add row</button>
+<button id="bAgain"><svg viewBox="0 0 32 32"><path d="M26 16a10 10 0 1 1-3-7M24 3v7h-7"/></svg>Restart</button>
+</nav></div>
+<div class="sheet" id="win" hidden><div class="card"><h2 id="winH"></h2><p id="winT"></p><button class="big go" id="bNext">Next picture</button></div></div>
+<div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
+<p>Every gem is sitting on the wrong color. Move them all home to finish the picture.</p>
+<p><b>Lift:</b> tap a cluster of gems. It goes to the tray and shows you the colors underneath.</p>
+<p><b>Set:</b> tap an open spot, and gems of that color fly in from the tray. You can also drag across open spots to fill them as you go.</p>
+<p><b>Look:</b> tap a color in the tray to see where it can go.</p>
+<p>The tray only holds so much. If a cluster is too big, just the gems closest to your finger go in.</p>
+<p>Stuck? Undo as far back as you like, add one tray row per level, or tap Hint. Tap Hint twice and it makes the move.</p>
+<button class="big go" data-shut>Got it</button></div></div>
+<div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Levels and settings"><h2>Pick a level</h2>
+<p id="stat"></p>
+<div class="row"><button class="big step" id="bDown" aria-label="Level down">&minus;</button><input id="lvIn" type="number" inputmode="numeric" min="1" max="9999" aria-label="Level number"><button class="big step" id="bUp" aria-label="Level up">+</button></div>
+<button class="big go" id="bGo">Play this level</button>
+<button class="big" id="bGal">Finished pictures</button>
+<button class="big" id="tSound"></button>
+<button class="big" data-shut>Back to the game</button></div></div>
+<div class="sheet" id="gal" hidden><div class="card" role="dialog" aria-label="Finished pictures"><h2>Finished pictures</h2><p id="galT"></p><div id="grid"></div><button class="big go" data-shut>Back to the game</button></div></div>
+<script src="pictures.js"></script><script src="engine.js"></script><script src="game.js"></script>
+</body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Arrow Block"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Arrow Block</title><link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(f6.woff2) format('woff2')}@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(f7.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#22282a;--soft:#5f6462;--sun:#c8502c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#e7e3da}
+body{font:600 16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#cv.spin{cursor:grabbing}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding-top:env(safe-area-inset-top,0px)}#app header,#app nav{pointer-events:auto}
+header{display:flex;align-items:center;gap:10px;padding:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+h1{font:700 22px/1.1 Figtree,system-ui,sans-serif;margin:0;flex:1}h1 small{display:block;font:600 15px/1.3 Figtree,system-ui,sans-serif;margin-top:4px;color:var(--soft)}
+button,a{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.sq{width:46px;min-width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:0}.sq:active{background:#f1eee7}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+#say{align-self:center;margin-top:10px;max-width:min(88%,400px);background:#fff;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f;border-radius:12px;padding:8px 16px;text-align:center;text-wrap:balance;opacity:0;transition:opacity .2s}#say.show{opacity:1}
+nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:auto auto calc(12px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:24px;background:#fff;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a14}
+nav button{flex:1;height:60px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:4px;font-size:13.5px;line-height:1.1;padding:0}nav button:active{background:#22282a12}nav button.on{background:var(--sun);color:#fff}
+.sheet{position:fixed;inset:0;z-index:5;background:#22282a8c;display:grid;place-items:center;padding:16px;overflow:auto}
+.card{width:min(100%,370px);background:#fff;border-radius:20px;padding:24px;box-shadow:0 24px 60px #22282a40}.card h2{font:700 26px/1.1 Figtree,system-ui,sans-serif;margin:0 0 10px}.card p{margin:0 0 12px;text-wrap:pretty}
+.big{display:grid;place-items:center;width:100%;min-height:52px;border-radius:16px;background:#eeebe4;font-weight:700;font-size:17px;margin-top:12px;padding:6px}.big:active{filter:brightness(.92)}.big.go{background:var(--sun);color:#fff}
+.row{display:flex;gap:8px;margin-top:12px}.row .big{margin:0;flex:1}.row .big[aria-pressed=true]{background:var(--ink);color:#fff}
+input{flex:1;height:52px;border-radius:16px;border:2px solid #c9c4b8;background:#fff;color:inherit;font:700 20px Figtree,sans-serif;text-align:center;-moz-appearance:textfield}input::-webkit-inner-spin-button{display:none}
+.stars{display:flex;justify-content:center;gap:6px;margin-bottom:12px}.stars svg{width:44px;height:44px;stroke:#c9c4b8;fill:#eeebe4}.stars svg.y{stroke:#d99a1c;fill:#f0b92d}
+#win{align-items:end;background:none;pointer-events:none;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}#win .card{pointer-events:auto;text-align:center;box-shadow:0 8px 40px #22282a40}
+@media(max-width:350px){header{gap:6px}h1{font-size:19px}h1 small{font-size:14px}}
+</style></head><body>
+<canvas id="cv" aria-label="A block covered in arrows"></canvas>
+<div id="app"><header><a class="sq" id="hub" href="../" aria-label="All games"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg></a><h1><span id="lv"></span><small id="sub"></small></h1>
+<button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.500 11.500Q11 6 16.500 6T22 11.300Q22 15 16.300 17.500V20M16.300 26v.2"/></svg></button><button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
+<div id="say" role="status"></div>
+<nav><button id="bHint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-4-5-4-11a8 8 0 0 1 16 0c0 6-4 7-4 11zM13 28h6"/></svg>Hint</button>
+<button id="bErase" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M12 26l-7-7a2 2 0 0 1 0-3L16 5a2 2 0 0 1 3 0l8 8a2 2 0 0 1 0 3L17 26zM11 10l11 11M12 26h15"/></svg>Erase</button>
+<button id="bFive"><svg viewBox="0 0 32 32"><path d="M5 27L18 14M15 17l3 3M22 4v6M19 7h6M27 14v4M25 16h4M10 5v4M8 7h4"/></svg>Clear 5</button>
+<button id="bAgain"><svg viewBox="0 0 32 32"><path d="M26 16a10 10 0 1 1-3-7M24 3v7h-7"/></svg>Restart</button></nav></div>
+<div class="sheet" id="win" hidden><div class="card"><div class="stars" id="stars"></div><h2>Block cleared</h2><p id="winT"></p><button class="big go" id="bNext">Next level</button></div></div>
+<div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
+<p>Clear every arrow off the block.</p><p>Tap an arrow and it slides out the way it points. It can only leave if nothing is in front of it, all the way to the edge of that side.</p><p>Drag to turn the block. Pinch to zoom in on the small ones.</p><p>You can’t get stuck, and a blocked arrow just bumps and comes back. Fewer bumps earn more stars.</p><p><b>Hint</b> finds an arrow that can go. <b>Erase</b> removes any arrow you tap. <b>Clear 5</b> sends off five that are ready.</p><button class="big go" data-shut>Got it</button></div></div>
+<div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Levels and settings"><h2>Pick a level</h2><div class="row" id="skill"></div><p id="stat" style="margin:12px 0 0"></p>
+<div class="row"><button class="big" id="bDown" aria-label="Level down" style="flex:0 0 54px">&minus;</button><input id="lvIn" type="number" inputmode="numeric" min="1" max="9999" aria-label="Level number"><button class="big" id="bUp" aria-label="Level up" style="flex:0 0 54px">+</button></div>
+<button class="big go" id="bGo">Play this level</button><button class="big" id="tSound"></button><a class="big" id="hub2" href="../">All games</a><button class="big" data-shut>Back to the game</button></div></div>
+<script src="core.js"></script><script src="game.js"></script></body></html>

@@ -119,6 +119,7 @@ const MOVES={
     }
     if(s.first===who)s.first='';
     s.ps=s.ps.filter(o=>o!==p);s.ev={k:'left',name:p.name};
+    if(s.phase==='over'&&s.ps.length<2){s.phase='lobby';s.melds=[];for(const o of s.ps){o.wait=false;o.hand=[]}} // nobody left to deal to, so go back to inviting
   }
 };
 function act(game,id,a){

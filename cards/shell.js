@@ -99,7 +99,7 @@ function paint(){
   const d=document.activeElement?.dataset,f=d?.a?`[data-a="${d.a}"]${d.v?`[data-v="${d.v}"]`:''}`:document.activeElement?.id?'#'+document.activeElement.id:'';
   const tops=['.scroll','#hand','#melds'].map(q=>[q,$(q)?.scrollTop]),typed=$('#cd')?.value;
   const seated=G&&myself(),scr=mode==='home'?'home':!seated?'join':G.phase==='lobby'?'lobby':'table';
-  if(mode==='room'&&!seated)mode='join';
+  if(mode==='room'&&!seated){mode='join';sheet=''} // removed from the game: don't leave the scores covering the page
   document.body.className=scr==='table'?Game.slug:'';app.innerHTML=scr==='table'?Game.table():({home,join,lobby})[scr]();
   for(const[q,y]of tops)if(y&&$(q))$(q).scrollTop=y;if(typed&&$('#cd'))$('#cd').value=typed;
   const all={...SHEETS,...Game.sheets},h=sheet?all[sheet]():'',st=sheetEl.scrollTop;sheetEl.hidden=!h;sheetEl.innerHTML=h&&`<div class="box" role="dialog" aria-modal="true">${h}</div>`;sheetEl.scrollTop=st;

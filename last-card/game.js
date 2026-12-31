@@ -114,7 +114,7 @@ function table(){
   const hand=[...mine.hand].sort((a,b)=>a-b),W=Math.min(app.clientWidth||innerWidth,720)-24,cw=innerHeight<620?62:W<340?66:W>560?84:74,per=Math.max(4,((W-cw)/(cw*.42)|0)+1),rows=Math.ceil(hand.length/per)||1,len=Math.ceil(hand.length/rows);
   const gap=len>1?Math.min(5,(W-cw)/(len-1)-cw):0,H=[];for(let r=0;r<rows;r++)H.push(hand.slice(r*len,r*len+len));
   let say;
-  if(G.phase==='over')say=G.winner===me?'You won the round!':who(G.winner)+' won the round';
+  if(G.phase==='over')say=G.winner===me?'You won the round!':seat(G,G.winner)?who(G.winner)+' won the round':'Round over';
   else if(wait)say='You’ll be dealt in next round';
   else if(!turn)say=who(G.turn)+'’s turn';
   else if(G.drawn!==null)say=`You drew ${a_(called(G.drawn))}. Play it?`;
@@ -144,7 +144,7 @@ const SHEETS={
   help:()=>`<h2>How to play</h2><p>Be first to get rid of all your cards.</p><p><b>Your turn:</b> play a card that matches the color or the number on the pile. A wild goes on anything, and you pick the next color. Cards you can play stand up a little.</p><p><b>Nothing fits?</b> Tap the deck. If the card you draw fits, you can play it right away.</p><p><b>Skip</b> misses the next player. <b>Reverse</b> turns play around, and with two players it works like a skip. <b>+2</b> and <b>+4</b> make the next player draw and miss their turn. You can only play +4 when you have none of the current color.</p><p><b>Last card:</b> when you have two cards and are about to play one, tap Last card! first. If you forget, anyone can catch you before the next turn, and you draw two.</p><p><b>Points:</b> the winner gets what everyone else is still holding. Numbers count their value, action cards 20 and wilds 50.</p><button class="big go" data-a="shut">Got it</button>`,
   color:()=>`<h2>Pick a color</h2><div class="cols">${[...COLS].map(c=>`<button data-a="col" data-v="${c}" style="background:var(--${c})${c==='y'?';color:var(--ink)':''}">${shape(c)}${Cap(NAMES[c])}</button>`).join('')}</div><button class="big" data-a="shut">Play something else</button>`,
   many:()=>`<h2>How many players?</h2><p>Counting you. The rest are the computer.</p><div class="nums">${[2,3,4,5,6].map(n=>`<button class="big" data-a="bots" data-v="${n}">${n}</button>`).join('')}</div><button class="big" data-a="shut">Back</button>`,
-  scores:()=>{const w=G.phase==='over'&&seat(G,G.winner);return`<h2>${w?(w.id===me?'You won':esc(w.name)+' won')+' round '+G.round:'Scores'}</h2>${w?`<p>Worth ${w.won} ${w.won===1?'point':'points'}.</p>`:''}${scoreTab()}${w?`<button class="big go" data-a="start">Deal the next round</button>${mode==='room'?'<button class="big" data-a="lobby">Change players or rules</button>':'<button class="big" data-a="quit">Finish</button>'}`:''}<button class="big" data-a="shut">Look at the table</button>`},
+  scores:()=>{const w=G.phase==='over'&&seat(G,G.winner);return`<h2>${w?(w.id===me?'You won':esc(w.name)+' won')+' round '+G.round:'Scores'}</h2>${w?`<p>Worth ${w.won} ${w.won===1?'point':'points'}.</p>`:''}${scoreTab()}${G.phase==='over'?`<button class="big go" data-a="start">Deal the next round</button>${mode==='room'?'<button class="big" data-a="lobby">Change players or rules</button>':'<button class="big" data-a="quit">Finish</button>'}`:''}<button class="big" data-a="shut">Look at the table</button>`},
   menu:()=>`<h2>${mode==='room'?'Game '+Net.code:'Practice'}</h2>${mode==='room'&&G.phase!=='lobby'?qr()+send():''}${G.round?scoreTab():''}
   ${mode==='room'&&G.ps.length>1?`<ul class="who" style="margin-top:8px">${G.ps.filter(p=>p.id!==me).map(p=>`<li><b>${esc(p.name)}</b><button data-a="kick" data-v="${p.id}">${two(p.id,'Remove','Tap again to remove')}</button></li>`).join('')}</ul>`:''}
   <button class="big" data-a="sound">Sound: ${keep.sound?'on':'off'}</button><button class="big" data-a="leave">${two('leave',mode==='room'?'Leave the game':'End practice','Tap again to leave')}</button><a class="big" href="${HUB}">All games</a><button class="big go" data-a="shut">Back to the game</button>`
@@ -156,7 +156,7 @@ function paint(){
   const f=document.activeElement?.dataset?.a?`[data-a="${document.activeElement.dataset.a}"]${document.activeElement.dataset.v?`[data-v="${document.activeElement.dataset.v}"]`:''}`:document.activeElement?.id?'#'+document.activeElement.id:'';
   const sc=$('.scroll')?.scrollTop,hs=$('#hand')?.scrollTop,typed=$('#cd')?.value;
   const seated=G&&myself(),scr=mode==='home'?'home':!seated?'join':G.phase==='lobby'?'lobby':'table';
-  if(mode==='room'&&!seated)mode='join';
+  if(mode==='room'&&!seated){mode='join';sheet=''} // removed from the game: don't leave the scores covering the page
   document.body.className=scr==='table'?G.col:'';app.innerHTML=({home,join,lobby,table})[scr]();
   if(sc&&$('.scroll'))$('.scroll').scrollTop=sc;if(hs&&$('#hand'))$('#hand').scrollTop=hs;if(typed&&$('#cd'))$('#cd').value=typed;
   const h=sheet?SHEETS[sheet]():'',st=sheetEl.scrollTop;sheetEl.hidden=!h;sheetEl.innerHTML=h&&`<div class="box" role="dialog" aria-modal="true">${h}</div>`;sheetEl.scrollTop=st;

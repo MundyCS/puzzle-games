@@ -17,7 +17,7 @@ const Game={
     const mine=myself(),ps=live(G),at=ps.findIndex(p=>p.id===me),foes=at<0?ps:[...ps.slice(at+1),...ps.slice(0,at)],turn=G.phase==='play'&&G.turn===me,five=is500(G),B=[],pick=[...sel],drawing=turn&&G.step==='draw',playing=turn&&G.step==='play';
     const g=group(pick),needs=G.must!==null&&!sel.has(G.must),fit=new Set(playing&&pick.length&&!needs?G.melds.filter(m=>fits(m,pick)).map(m=>m.id):[]);
     let say;
-    if(G.phase==='over')say=G.champ?(G.champ===me?'You won the game!':who(G.champ)+' won the game'):G.winner===me?'You won the round!':who(G.winner)+' won the round';
+    if(G.phase==='over')say=G.champ?(G.champ===me?'You won the game!':who(G.champ)+' won the game'):G.winner===me?'You won the round!':seat(G,G.winner)?who(G.winner)+' won the round':'Round over';
     else if(mine.wait)say='You’ll be dealt in next round';else if(!turn)say=who(G.turn)+'’s turn';
     else if(drawing)say=deep>=0?'You’ll have to use the '+named(G.pile[deep])+' right away':G.draw.length||!five?'Draw, or take a discard':'The deck is empty. Take a discard or end the round.';
     else if(needs)say=`Use the ${named(G.must)} first`;

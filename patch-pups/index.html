@@ -13,7 +13,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 body,#game{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #game{position:fixed;inset:0;width:100%;height:100%;display:block;font-family:Figtree,system-ui,sans-serif}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-[data-act]{cursor:pointer;outline:none}
+[data-act]{cursor:pointer;outline:none;text-decoration:none}
 [data-act]:focus-visible .face{stroke:#c8502c;stroke-width:4}
 [data-act][role]:active,.down{transform:translateY(2px)}
 [data-act]:active .face,.down .face{opacity:.8}
@@ -308,6 +308,8 @@ function lines(s,z,w,max){const o=[''];for(const k of s.split(' ')){const t=o.at
 const para=(x,y,s,z,max,f,lh=z*1.28,a='start',w=600)=>{const l=lines(s,z,w,max);return{n:l.length,h:l.length*lh,s:l.map((t,i)=>T(x,y+i*lh,t,z,w,f,a)).join('')}};
 const box=(x,y,w,h,r,f,more='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${more}/>`;
 const btn=(id,x,y,w,h,inner,f=CARD,label='',more='')=>`<g data-act="${id}" role="button" tabindex="0" aria-label="${esc(label)}" ${more}>${box(x,y+1.5,w,h,12,INK,'opacity=".1"')}${box(x,y,w,h,12,f,'class="face"')}${inner}</g>`;
+// A real link, so it also works where a page can't open other pages by script.
+const hub=s=>s.replace('<g data-act="home" role="button"',`<a data-act="home" role="link" href="${location.hostname.endsWith('github.io')?'../':'https://mundycs.github.io/puzzle-games/'}"${location.hostname.endsWith('github.io')?'':' target="_blank"'}`).replace(/<\/g>$/,'</a>');
 const wordBtn=(id,x,y,w,h,s,f=CARD,c=f===CLAY?'#fff':INK,z=17)=>btn(id,x,y,w,h,T(x+w/2,y+h/2+z*.3,s,z,700,c,'middle'),f,s);
 const tog=(id,x,y,w,s,on)=>btn(id,x,y,w,46,T(x+w/2,y+28,`${s}: ${on?'on':'off'}`,14.5,700,INK,'middle'),on?'#f0d9ce':SAND,s,`aria-pressed="${on}"`);
 const icon=(k,x,y,z,c=INK)=>`<g transform="translate(${x} ${y}) scale(${z/32})" color="${c}" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</g>`;
@@ -384,9 +386,9 @@ function marks(){
   return s;
 }
 function top(){
-  const{x,C,yh,yt}=L,D=dogs();let s=T(x,yh+24,'Patch Pups',25,700,INK);
-  s+=T(x+1,yh+46,`Quilt ${G.n}`,15,600,SOFT)+T(x+3+wide(`Quilt ${G.n}  `,15,600),yh+46,clock(G.s),15,600,INK,'start','id="time"');
-  const p=num(S.score)+(S.score===1?' point':' points');s+=T(x+C-104,yh+46,p,15,600,SOFT,'end');
+  const{x,C,yh,yt}=L,D=dogs();let s=hub(btn('home',x,yh+1,44,44,`<path d="M${x+13} ${yh+14}h6.500v6.500h-6.500zM${x+24.5} ${yh+14}h6.500v6.500h-6.500zM${x+13} ${yh+25.5}h6.500v6.500h-6.500zM${x+24.5} ${yh+25.5}h6.500v6.500h-6.500z" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,CARD,'All games'))+T(x+55,yh+24,'Patch Pups',25,700,INK);
+  s+=T(x+56,yh+46,`Quilt ${G.n}`,15,600,SOFT)+T(x+58+wide(`Quilt ${G.n}  `,15,600),yh+46,clock(G.s),15,600,INK,'start','id="time"');
+  const gap=C-104-66-wide(`Quilt ${G.n}  00:00`,15,600),p=[num(S.score)+(S.score===1?' point':' points'),num(S.score)+' pts',''].find(t=>wide(t,15,600)<=gap)??'';s+=T(x+C-104,yh+46,p,15,600,SOFT,'end');
   s+=btn('help',x+C-94,yh+1,44,44,icon('help',x+C-84,yh+11,24,INK),CARD,'How to play')+btn('menu',x+C-44,yh+1,44,44,icon('menu',x+C-34,yh+11,24,INK),CARD,'Quilts and sizes');
   // size and skill, always in sight
   const zb=(C-24)/5;SIZES.forEach((n,i)=>{const on=n===P.N,bx=x+(zb+6)*i,f=on?'#fff':INK;
@@ -438,11 +440,11 @@ const SHEETS={
     add('Bigger quilts are harder. Change the size any time with the row at the top, from Starter to Expert.');
     add('A 5 by 5 is worth 40 points and a 9 by 9 is worth 200. A hint costs 10 and Find a dog costs 25.');
     return card(y+122,(x,t)=>T(x,t+44,'How to play',27,700,INK)+`<g transform="translate(${x} ${t+56})">${s}</g>`+wordBtn('shut',x,t+y+60,w,46,'Got it',CLAY))},
-  menu:()=>card(434,(x,y,w)=>{const b=(w-24)/5,N=S.size;
+  menu:()=>card(488,(x,y,w)=>{const b=(w-24)/5,N=S.size;
     return T(x,y+44,'Size and skill',27,700,INK)
      +SIZES.map((n,i)=>btn('size'+n,x+(b+6)*i,y+60,b,54,T(x+(b+6)*i+b/2,y+84,n+' × '+n,Math.min(18,b/3.7),700,n===N?'#fff':INK,'middle')+T(x+(b+6)*i+b/2,y+102,SKILL[n],Math.min(13.5,b/4.500),600,n===N?'#fff':INK,'middle'),n===N?CLAY:SAND,n+' by '+n,`aria-pressed="${n===N}"`)).join('')
      +T(x,y+146,`Solved at this size: ${S.solved[N]}`,16,600,INK)+T(x,y+170,S.best[N]?`Best time: ${clock(S.best[N])}`:'No best time yet',16,600,INK)
-     +wordBtn('shut',x,y+188,w,50,`Play quilt ${G.n}`,CLAY,'#fff',18)+wordBtn('clear',x,y+248,w,46,'Start this quilt over',SAND)+wordBtn('next',x,y+302,w,46,'Skip to the next quilt',SAND)
+     +wordBtn('shut',x,y+188,w,50,`Play quilt ${G.n}`,CLAY,'#fff',18)+wordBtn('clear',x,y+248,w,46,'Start this quilt over',SAND)+wordBtn('next',x,y+302,w,46,'Skip to the next quilt',SAND)+hub(wordBtn('home',x,y+416,w,46,'All games',SAND))
      +tog('check',x,y+362,canFeel?(w-8)/2:w,'Show mistakes',checking())+(canFeel?tog('feel',x+(w+8)/2,y+362,(w-8)/2,'Tap feel',feeling()):'')})};
 let shown='',spoke='';
 function paint(parts='all'){
@@ -461,7 +463,7 @@ function paint(parts='all'){
 const canSwitch='switch' in HTMLInputElement.prototype,canFeel=canSwitch||!!navigator.vibrate,pads=document.getElementById('pads'),pad={};
 const feeling=()=>canFeel&&S.feel!==false;
 function buzz(p=8){if(feeling()&&!canSwitch)try{navigator.vibrate(p)}catch{}}
-const spots=()=>[...svg.querySelectorAll((sheet?'#sheet ':'')+'[data-act][role]')].map(g=>[(sheet||'')+g.dataset.act,g.dataset.act,g.querySelector('.face').getBoundingClientRect()]);
+const spots=()=>[...svg.querySelectorAll((sheet?'#sheet ':'')+'[data-act][role=button]')].map(g=>[(sheet||'')+g.dataset.act,g.dataset.act,g.querySelector('.face').getBoundingClientRect()]);
 function lay(){
   const want=canSwitch&&feeling()?spots():[];
   if(want.length&&!sheet)want.push(['board','',{left:L.ox,top:L.oy,width:L.c*P.N,height:L.c*P.N}]);
@@ -507,7 +509,7 @@ document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey){if(e.key==='z'){e.preventDefault();act.undo()}return}
   keys=true;const b=document.activeElement?.closest?.('[data-act]')?.dataset.act;
   if(e.key==='Escape'){if(sheet)act.shut();else if(hint)act.hint();return}
-  if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[b]();return}
+  if(b&&act[b]&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act[b]();return}
   if(sheet)return;
   const N=P.N,mv={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[e.key];
   if(mv){e.preventDefault();if(cur<0)cur=0;else{const n=cur+mv;if(n>=0&&n<N*N&&(Math.abs(mv)===N||(n/N|0)===(cur/N|0)))cur=n}

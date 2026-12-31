@@ -15,12 +15,13 @@ header{display:flex;align-items:center;gap:10px;padding:10px 14px 4px;width:100%
 h1{font:700 24px/1.1 Figtree,system-ui,sans-serif;margin:0;flex:1}
 h1 small{display:block;font:600 16px/1.2 Figtree,system-ui,sans-serif;margin-top:3px;color:var(--soft)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+a.hub{color:inherit;text-decoration:none;touch-action:manipulation}a.hub:focus-visible{outline:3px solid #c8502c;outline-offset:2px}.sq.hub:active{background:#f1eee7}a.big.hub{display:grid;place-items:center}
 button:focus-visible,input:focus-visible{outline:3px solid #c8502c;outline-offset:2px}
 .sq{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 #stage{flex:1;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-header{position:relative}#say{position:absolute;z-index:2;left:10px;right:124px;top:6px;min-height:56px;display:grid;align-content:center;background:#fff;color:#22282a;border-radius:12px;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f;padding:6px 14px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1}
+header{position:relative}#say{position:absolute;z-index:2;left:10px;right:124px;top:6px;min-height:56px;display:grid;align-content:center;background:#fff;color:#22282a;border-radius:12px;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f;padding:6px 14px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1;pointer-events:auto}
 nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:2px auto calc(10px + var(--sb));padding:5px;border-radius:24px;background:#fff;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a14}
 nav button{flex:1;height:58px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13.5px;line-height:1;padding:0}
 nav button:active{background:#22282a12}nav button:disabled{opacity:.38}nav button.on{background:var(--sun);color:#fff}
@@ -37,10 +38,11 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
 #grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:52vh;overflow:auto;margin:4px 0}
 #grid button{background:none;padding:0;font-size:14px;line-height:1.15}#grid canvas{width:100%;display:block;border-radius:8px;margin-bottom:6px;image-rendering:pixelated}
+@media(max-width:350px){header{gap:6px}.sq,#bFast{width:42px;min-width:42px;height:42px}h1{font-size:20px}h1 small{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app">
-<header><div id="say" aria-live="polite"></div><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
+<header><div id="say" aria-live="polite"></div><a class="sq hub" href="https://mundycs.github.io/puzzle-games/" target="_blank" aria-label="All games"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg></a><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
 <button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.5 11.500Q11 6 16.5 6T22 11.300Q22 15 16.3 17.500V20M16.3 26v.2"/></svg></button>
 <button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
 <div id="stage"><canvas id="cv" role="img" aria-label="Jewel board and tray"></canvas></div>
@@ -65,7 +67,8 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 <button class="big go" id="bGo">Play this level</button>
 <button class="big" id="bGal">Finished pictures</button>
 <button class="big" id="tSound"></button>
+<a class="big hub" href="https://mundycs.github.io/puzzle-games/" target="_blank">All games</a>
 <button class="big" data-shut>Back to the game</button></div></div>
 <div class="sheet" id="gal" hidden><div class="card" role="dialog" aria-label="Finished pictures"><h2>Finished pictures</h2><p id="galT"></p><div id="grid"></div><button class="big go" data-shut>Back to the game</button></div></div>
 <script src="pictures.js"></script><script src="engine.js"></script><script src="game.js"></script>
-</body></html>
+<script>if(location.hostname.endsWith('github.io'))document.querySelectorAll('.hub').forEach(a=>{a.href='../';a.removeAttribute('target')})</script></body></html>

@@ -17,6 +17,7 @@ header{display:flex;align-items:center;gap:10px;z-index:2;padding:10px max(16px,
 h1{font:700 24px/1.1 Figtree,system-ui,sans-serif;margin:0;flex:1}
 h1 small{display:block;font:600 15px/1.3 Figtree,system-ui,sans-serif;letter-spacing:0;margin-top:4px;color:var(--soft)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+a.hub{color:inherit;text-decoration:none;touch-action:manipulation}a.hub:focus-visible{outline:3px solid #c8502c;outline-offset:2px}.sq.hub:active{background:#f1eee7}a.big.hub{display:grid;place-items:center}
 button:focus-visible,input:focus-visible{outline:3px solid #c8502c;outline-offset:2px}
 .sq{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;padding:0}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -44,12 +45,13 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 #win{align-items:end;background:none;pointer-events:none;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #win .card{pointer-events:auto;text-align:center;animation:rise .35s ease-out}
 @keyframes rise{from{transform:translateY(40px);opacity:0}}
+@media(max-width:350px){header{gap:6px}.sq,#bFast{width:42px;min-width:42px;height:42px}h1{font-size:20px}h1 small{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
 <canvas id="cv" aria-hidden="true"></canvas>
 <div id="app">
-<header><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
+<header><a class="sq hub" href="https://mundycs.github.io/puzzle-games/" target="_blank" aria-label="All games"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg></a><h1><span id="lv">Level 1</span><small id="sub"></small></h1>
 <button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.500 11.500Q11 6 16.500 6T22 11.300Q22 15 16.300 17.500V20M16.300 26v.2"/></svg></button>
 <button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
 <div id="stage"><div id="pads"></div><div id="list"></div><div id="say" aria-live="polite"></div></div>
@@ -73,6 +75,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 <div class="row"><button class="big" id="bDown" aria-label="Level down" style="flex:0 0 54px">&minus;</button><input id="lvIn" type="number" inputmode="numeric" min="1" max="9999" aria-label="Level number"><button class="big" id="bUp" aria-label="Level up" style="flex:0 0 54px">+</button></div>
 <button class="big go" id="bGo">Play this level</button>
 <div class="row"><button class="big" id="tSound"></button><button class="big" id="tFeel"></button></div>
+<a class="big hub" href="https://mundycs.github.io/puzzle-games/" target="_blank">All games</a>
 <button class="big" data-shut>Back to the game</button></div></div>
 <script src="game.js"></script>
-<script>navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script></body></html>
+<script>navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})</script><script>if(location.hostname.endsWith('github.io'))document.querySelectorAll('.hub').forEach(a=>{a.href='../';a.removeAttribute('target')})</script></body></html>

@@ -37,9 +37,16 @@ const Game={
   },
   changed(old,g){if(!/^bid/.test(g.step)||old?.round!==g.round)alone=false},
   moved(old,g,e){
-    if(e.k==='play'){const i=g.trick.at(-1)[0],r=(i-at(g,me)+4)%4,f=e.who===me?spot(`#hand [data-v="${e.card}"]`):spot('#p'+r);return()=>{fly($('#c'+e.card),f);ping(e.who===me?520:440);if(e.won)ping(g.ps.findIndex(p=>p.id===e.won)%2===mySeat()%2?784:330,.18)}}
-    if(e.k==='order'){const f=spot('#up');return()=>{const c=g.got,el=$(`#hand [data-v="${c}"]`);if(el)fly(el,f);ping(587);ping(740,.09)}}
-    if(e.k==='name')return()=>{ping(587);ping(740,.09)};
+    if(e.k==='play'){const i=g.trick.at(-1)[0],r=(i-at(g,me)+4)%4,f=e.who===me?spot(`#hand [data-v="${e.card}"]`):spot('#p'+r);return()=>{fly($('#c'+e.card),f);}}
+    if(e.k==='order'){const f=spot('#up');return()=>{const c=g.got,el=$(`#hand [data-v="${c}"]`);if(el)fly(el,f)}}
+  },
+  loud:['practice','order','name','pass','card'],
+  won:g=>g.last.win===mySeat()%2,
+  sounds:{
+    pass(){ping(210,0,.2,.07,150,'sine');ping(210,.11,.16,.07,150,'sine')}, // two knocks on the table
+    order(e){slide();Game.sounds.name(e)},drop(){slide()},
+    name(e){[523,659,784].forEach((f,i)=>ping(f,.06+i*.07,.13,.26));if(e.alone)ping(1047,.3,.15,.45)},
+    play(e,g,over){snap();if(!e.won||over)return;const us=g.ps.findIndex(p=>p.id===e.won)%2===mySeat()%2;(us?[784,1047]:[392,330]).forEach((f,i)=>ping(f,.2+i*.09,.12,.2))}
   },
   scores(){
     const l=G.phase==='over'&&G.last,us=mySeat()%2,made=l&&l.n>2,T=l&&(l.win===us?'Your team':'Their team');

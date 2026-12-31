@@ -47,10 +47,16 @@ const Game={
   },
   moved(old,g,e){
     const mine=e.who===me,src=c=>mine?spot(`#hand [data-v="${c}"]`):spot(`#p-${e.who} em`);
-    if(e.k==='discard'){const f=src(e.card);return()=>{fly($('#pile .pc:last-child'),f);ping(mine?520:440)}}
-    if(e.k==='meld'||e.k==='lay'){const f=e.cards.map(src);return()=>{e.cards.forEach((c,n)=>fly($(`#melds [data-c="${c}"]`),f[n],n*50));const m=g.melds.find(m=>ids(m).includes(e.cards[0]));$('#'+m.id)?.scrollIntoView({block:'nearest'});ping(587);ping(740,.09)}}
+    if(e.k==='discard'){const f=src(e.card);return()=>{fly($('#pile .pc:last-child'),f)}}
+    if(e.k==='meld'||e.k==='lay'){const f=e.cards.map(src);return()=>{e.cards.forEach((c,n)=>fly($(`#melds [data-c="${c}"]`),f[n],n*50));const m=g.melds.find(m=>ids(m).includes(e.cards[0]));$('#'+m.id)?.scrollIntoView({block:'nearest'})}}
     if((e.k==='draw'||e.k==='take')&&mine){const d=spot('#deck .pc'),was=new Set(seat(old,me).hand),f=new Map(old.pile.map((c,n)=>[c,spot(`#pile [data-v="${n}"]`)]));return()=>{for(const c of seat(g,me).hand)if(!was.has(c))fly($(`#hand [data-v="${c}"]`),e.k==='draw'?d:f.get(c))}}
-    if(e.k==='take')return()=>ping(494);
+  },
+  loud:['draw','take','deep','meld','lay','discard','end'],
+  won:g=>g.winner?g.winner===me:null,
+  sounds:{
+    draw(){slide()},take(e){slides(e.n||1)},discard(){snap()},
+    meld(e){e.cards.forEach((c,n)=>n<8&&snap(n*.07));[587,740,880].forEach((f,i)=>ping(f,.1+i*.08,.13,.24))},
+    lay(e){e.cards.forEach((c,n)=>n<8&&snap(n*.07));ping(587,.08,.12,.16);ping(740,.16,.12,.22)}
   },
   scores(){
     const w=G.phase==='over'&&seat(G,G.winner),five=is500(G),c=G.champ&&seat(G,G.champ);

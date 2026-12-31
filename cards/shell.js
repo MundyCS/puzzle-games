@@ -26,8 +26,33 @@ function handRows(hand,draw,lap=.42){
 }
 
 /* ---------- sound ---------- */
-let ac;const hear=()=>{if(keep.sound)try{ac??=new(window.AudioContext||window.webkitAudioContext);if(ac.state==='suspended')ac.resume()}catch{}};
-function ping(f,at=0,v=.06,d=.16){if(!ac||!keep.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+let ac,out,hiss,tapped=0;
+const hear=()=>{tapped=Date.now();if(keep.sound)try{
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext);out=ac.createDynamicsCompressor();out.connect(ac.destination);
+    hiss=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume()}catch{}}; // iPhones also stop sound after a call or a locked screen
+const canHear=()=>ac&&keep.sound&&(ac.state==='running'||Date.now()-tapped<800); // don't pile sounds up while the phone has audio paused
+function env(n,t,v,d){const g=ac.createGain();g.gain.setValueAtTime(.0005,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+d);n.connect(g).connect(out);return g}
+function ping(f,at=0,v=.12,d=.18,to=0,type='triangle'){if(!canHear())return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);env(o,t,v,d);o.start(t);o.stop(t+d+.02)}
+function swish(at=0,f=2400,to=1200,v=.3,d=.09){if(!canHear())return;const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=hiss;b.type='bandpass';b.Q.value=.9;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+d);s.connect(b);env(b,t,v,d);s.start(t,Math.random()*.2);s.stop(t+d+.02)}
+const snap=(at=0)=>{swish(at,3200,900,.55,.07);ping(190,at,.22,.07,90,'sine')}; // a card landing on the pile
+const slide=(at=0)=>swish(at,1300,3400,.28,.11); // a card coming off the deck
+const slides=(n,at=0)=>{for(let i=0;i<Math.min(n,8);i++)slide(at+i*.08)};
+const SOUND={
+  tap(){ping(620,0,.06,.05,480,'sine')},
+  no(){ping(170,0,.14,.1,150,'square');ping(150,.12,.14,.14,125,'square')},
+  join(){ping(523);ping(784,.1)},
+  left(){ping(523);ping(392,.1)},
+  deal(){for(let i=0;i<12;i++)swish(i*.06,1500+i*120,3000,.24,.07);snap(.8)},
+  turn(at=0){ping(659,at,.16,.22);ping(880,at+.13,.16,.34)},
+  win(){[523,659,784,1047,784,1047].forEach((f,i)=>ping(f,.25+i*.12,.17,i===5?.7:.26));[523,659].forEach(f=>ping(f,.85,.09,.7))},
+  lose(){[494,440,392,330].forEach((f,i)=>ping(f,.25+i*.17,.13,i===3?.6:.24))},
+  end(){},skip(){SOUND.left()}
+};
+function hearEvent(e,g,over){ // one sound for each thing that happens at the table; each game adds its own
+  const f=Game.sounds[e.k]||SOUND[e.k];f?.(e,g,over);
+  if(over){const w=Game.won(g);if(w!==null)w?SOUND.win():SOUND.lose()}
+}
 async function awake(){if(mode==='room'&&!lock&&!document.hidden)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{}}
 document.addEventListener('visibilitychange',awake);
 
@@ -92,8 +117,8 @@ function show(g){ // a new game state, from this phone or another one
   if(g.phase!=='over'&&sheet==='scores'&&old?.phase==='over')sheet='';if(g.phase==='lobby'&&old&&old.phase!=='lobby')sheet='';
   if(g.phase!=='over'||old?.phase!=='over'){clearTimeout(overT);if(g.phase==='over')overT=setTimeout(()=>{if(G?.phase==='over'&&!sheet&&mode!=='join'){sheet='scores';paint()}},old?2000:0)}
   paint();after?.();
-  if(live&&g.phase==='over'&&old.phase==='play')[523,659,784,1047].forEach((f,i)=>ping(f,i*.11,.07,.3));
-  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{ping(659,0,.08,.2);ping(880,.13,.08,.3);try{navigator.vibrate?.(70)}catch{}},250);
+  const heard=e&&e.q!==seenQ&&mode!=='join'&&(old||e.k==='deal'&&mode==='practice');if(heard)hearEvent(e,g,g.phase==='over'&&old?.phase==='play');
+  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{SOUND.turn();try{navigator.vibrate?.(70)}catch{}},!heard?250:e.k==='deal'?1050:e.won?650:350);
   lastTurn=g.phase==='play'?g.turn:'';seenQ=e?.q??g.q;
 }
 setInterval(()=>{if(mode==='room'&&G?.phase==='play'&&G.turn!==me&&!sheet&&!$('[data-a=skip]')&&myself()&&skipBtn())paint()},3000);
@@ -129,10 +154,10 @@ const quit=()=>{Net.shut();clearTimeout(overT);lock?.release?.();G=null;mode='ho
 const nameNow=()=>{const n=($('#name')?.value||'').trim().slice(0,12);if(n){keep.name=n;store()}return n};
 const needName=()=>{err='Type your name first.';paint();$('#name').focus()};
 const BOTS=['Juno','Otis','Mabel','Rex','Pip','Wanda','Hugo'];
-const nope=el=>{el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')};
+const nope=el=>{el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');SOUND.no()};
 const DO={
   help(){sheet='help';paint()},menu(){sheet='menu';sure='';paint()},shut(){sheet='';paint()},scores(){sheet='scores';paint()},
-  sound(){keep.sound=!keep.sound;store();hear();ping(784);paint()},
+  sound(){keep.sound=!keep.sound;store();hear();SOUND.join();paint()},
   async create(){const n=nameNow();if(!n)return needName();const id=newId();busy=true;err='';paint();G=null;me=id;mode='room';
     try{await Net.create(id,n);seatAt(Net.code,id);busy=false;paint()}catch{mode='home';G=null;busy=false;err='Can’t reach the game service right now. Check your connection and try again.';paint()}},
   find(){nameNow();const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){err='The code is four letters.';return paint()}enter(c)},
@@ -150,7 +175,7 @@ const DO={
   async leave(){if(sure!=='leave'){sure='leave';return paint()}sure='';if(mode==='room'){const c=Net.code;await move({do:'leave'});delete keep.seats[c];if(keep.last===c)keep.last='';store()}quit()},
   ...Game.do
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');hear();awake();if(b){DO[b.dataset.a](b.dataset.v,b)}else if(e.target===sheetEl){sheet='';paint()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');hear();awake();if(b){if(!['sound','start','bots',...Game.loud].includes(b.dataset.a))SOUND.tap();DO[b.dataset.a](b.dataset.v,b)}else if(e.target===sheetEl){sheet='';paint()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){sheet='';paint()}if(e.key==='Enter'&&e.target.id==='cd')DO.find();if(e.key==='Enter'&&e.target.id==='name'){e.target.blur();if(mode==='join')DO.enter()}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(c)&&c!==Net.code)enter(c)};

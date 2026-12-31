@@ -7,16 +7,17 @@
 @font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(f6.woff2) format('woff2')}
 @font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(f7.woff2) format('woff2')}
 :root{color-scheme:light;--ink:#22282a;--soft:#6a6f6d;--sun:#c8502c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#e7e3da}
 body{font:600 16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;padding:0;background:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;padding:0;background:none}
 button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--sun);outline-offset:2px}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .view{position:fixed;inset:0;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 #home{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:var(--st);padding-bottom:calc(24px + var(--sb))}
 #home>div{max-width:980px;margin:auto;padding:0 16px}
 h1{font:700 30px/1.1 Figtree,system-ui,sans-serif;margin:22px 0 4px}#home p{margin:0 0 16px;color:var(--soft)}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 8px}#top h1{margin:0}a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.hub{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:22px;background:#fff;font-weight:700;box-shadow:0 1px 2px #22282a1f}.hub:active{background:#f1eee7}.hub svg{width:20px;height:20px}.big.hub2{display:grid;place-items:center}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,45%),1fr));gap:12px}
 .pic{display:block;width:100%;text-align:left;background:#fff;border-radius:16px;padding:8px 8px 11px;box-shadow:0 1px 2px #22282a1f;position:relative}
 .pic:active{filter:brightness(.97)}.pic canvas{display:block;width:100%;aspect-ratio:4/5;border-radius:10px;background:#f6f4ef}
@@ -51,7 +52,7 @@ header div{flex:1}h2{font:700 21px/1.15 Figtree,sans-serif;margin:0;white-space:
 #file{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<div class="view" id="home"><div><h1>Color Room</h1><p>Find every area of each color to finish the picture.</p><div id="cards"></div></div></div>
+<div class="view" id="home"><div><div id="top"><h1>Color Room</h1><a class="hub" href="https://mundycs.github.io/puzzle-games/"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg>All games</a></div><p>Find every area of each color to finish the picture.</p><div id="cards"></div></div></div>
 <input type="file" id="file" accept="image/*" aria-label="Choose a photo" tabindex="-1">
 <div class="view" id="play" hidden>
 <header><button class="sq" id="bBack" aria-label="Back to pictures"><svg viewBox="0 0 32 32"><path d="M19 6L9 16l10 10"/></svg></button>
@@ -67,7 +68,7 @@ header div{flex:1}h2{font:700 21px/1.15 Figtree,sans-serif;margin:0;white-space:
 <div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Menu"><h2>How to play</h2>
 <p>Pick a color, then tap every area with that number. Pinch to zoom in, and more numbers appear.</p>
 <p>Can't find the last one? The light bulb takes you to it. Press and hold any area to pick up its color.</p>
-<button class="big" id="tMark"></button><button class="big" id="tSound"></button><button class="big" id="bAgain">Start this picture over</button><button class="big go" data-shut>Back to the picture</button></div></div>
+<button class="big" id="tMark"></button><button class="big" id="tSound"></button><button class="big" id="bAgain">Start this picture over</button><a class="big hub2" href="https://mundycs.github.io/puzzle-games/">All games</a><button class="big go" data-shut>Back to the picture</button></div></div>
 <div class="sheet" id="ask" hidden><div class="card" role="dialog" aria-label="Please confirm"><h2 id="askH"></h2><p id="askT"></p><button class="big go" id="askY"></button><button class="big" id="askN">Keep it</button></div></div>
 <div class="sheet" id="make" hidden><div class="card" role="dialog" aria-label="Color a photo"><h2>Color a photo</h2><canvas id="prev"></canvas>
 <div id="opts">Colors<div class="seg" id="sCol"><button data-v="35">35</button><button data-v="60">60</button><button data-v="85">85</button><button data-v="110">110</button></div>

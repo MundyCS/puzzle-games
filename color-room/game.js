@@ -49,14 +49,14 @@ async function gallery(){const G=$('cards');LIST.forEach(l=>G.append(card(...l))
  for(const id of[...LIST.map(l=>l[0]),...own.map(o=>o.id)]){await thumb(id);await new Promise(r=>setTimeout(r,20))}}
 
 /* ---------- playing ---------- */
-let P=null,sel=0,W=0,H=0,dpr=1,V={k:1,x:0,y:0},fitK=1,maxK=9,buf=document.createElement('canvas'),bg=buf.getContext('2d'),BV=null,base=document.createElement('canvas'),bs=1,anims=[],ring=null,fly=null,raf=0,sharpAt=0,moving=false,replay=null,hatch;
+let P=null,sel=0,W=0,H=0,dpr=1,V={k:1,x:0,y:0},fitK=1,maxK=9,buf=document.createElement('canvas'),bg=buf.getContext('2d'),BV=null,base=document.createElement('canvas'),bs=1,anims=[],ring=null,fly=null,raf=0,sharpAt=0,cost=0,moving=false,replay=null,hatch;
 async function open(id){let q;try{q=await load(id)}catch{const w=$('c-'+id);if(w)w.querySelector('span').textContent="Couldn't load. Check your connection.";return}
  const[on,count]=filled(q);P=Object.assign(q,{on,count,got:q.pal.map(()=>0)});q.R.forEach((r,i)=>{if(on[i])P.got[r.c]++;r.a=0});
  $('home').hidden=true;$('play').hidden=false;$('win').hidden=true;$('ttl').textContent=q.name;anims=[];ring=fly=replay=null;V.k=0;
  bs=1500/Math.max(q.w,q.h);base.width=Math.ceil(q.w*bs);base.height=Math.ceil(q.h*bs);whole(base.getContext('2d'),q,on,bs);
  sel=q.pal.findIndex((_,i)=>P.got[i]<q.tot[i]);if(sel<0)sel=0;palette();progress();size();
  if(P.count>=P.n)finish(true);else if(!save.seen){save.seen=true;store();say('Pick a color, then tap its numbers. Pinch to zoom in.',4200)}}
-function home(){if(!P)return;if(replay)P.on.fill(1,0,P.n);flush();const id=P.id;P=null;replay=null;$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;thumb(id)}
+function home(){if(!P)return;if(replay)P.on.fill(1,0,P.n);flush();const id=P.id;P=null;replay=null;letGo();$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;thumb(id)}
 function size(){if(!P)return;const b=$('stage').getBoundingClientRect();if(!b.width)return;W=b.width;H=b.height;dpr=Math.min(2.5,devicePixelRatio||1);for(const c of[cv,buf]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  const was=V.k/fitK,cx=(W/2-V.x)/V.k,cy=(H/2-V.y)/V.k;fitK=Math.min((W-20)/P.w,(H-20)/P.h);maxK=Math.max(fitK*5,Math.min(fitK*30,13/P.min));
  if(!V.k||was<1.02){V={k:fitK,x:(W-P.w*fitK)/2,y:(H-P.h*fitK)/2}}else{V.k=Math.min(maxK,was*fitK);V.x=W/2-cx*V.k;V.y=H/2-cy*V.k}
@@ -66,7 +66,7 @@ const see=(r,x0,y0,x1,y1)=>r.b[2]>=x0&&r.b[0]<=x1&&r.b[3]>=y0&&r.b[1]<=y1;
 const txt=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*.299+(n>>8&255)*.587+(n&255)*.114)>140?'#22282a':'#fff'};
 function lines(g,k){g.lineJoin=g.lineCap='round';g.strokeStyle=LINE}
 // crisp redraw of what's on screen
-function sharp(){const g=bg,k=V.k,q=P;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,buf.width,buf.height);g.setTransform(dpr*k,0,0,dpr*k,dpr*V.x,dpr*V.y);
+function sharp(){const t0=performance.now(),g=bg,k=V.k,q=P;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,buf.width,buf.height);g.setTransform(dpr*k,0,0,dpr*k,dpr*V.x,dpr*V.y);
  const x0=-V.x/k,y0=-V.y/k,x1=x0+W/k,y1=y0+H/k,vis=[];for(let i=0;i<q.n;i++)if(see(q.R[i],x0,y0,x1,y1))vis.push(i);
  g.fillStyle='#fff';g.fillRect(0,0,q.w,q.h);let pat=null;if(save.mark&&!replay){pat=g.createPattern(hatch,'repeat');try{pat.setTransform(new DOMMatrix([1/(dpr*k),0,0,1/(dpr*k),0,0]))}catch{pat='#c6c2ba'}}
  for(const i of vis){const r=q.R[i];if(q.on[i]&&!r.a){g.fillStyle=q.pal[r.c];g.fill(r.p,'evenodd')}else if(pat&&r.c===sel&&!r.a){g.fillStyle=pat;g.fill(r.p,'evenodd')}}
@@ -74,14 +74,14 @@ function sharp(){const g=bg,k=V.k,q=P;g.setTransform(1,0,0,1,0,0);g.clearRect(0,
  g.lineWidth=Math.max(.95,Math.min(3,2*k))/k;g.stroke(q.ink);
  g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.textBaseline='middle';
  for(const i of vis){const r=q.R[i];if(q.on[i])continue;const s=r.r*k,t=String(r.c+1),fs=Math.min(17,s*(t.length>2?.95:t.length>1?1.15:1.35));if(fs<7.5)continue;const X=r.x*k+V.x,Y=r.y*k+V.y,me=r.c===sel&&save.mark;g.font=(me?700:600)+' '+fs.toFixed(1)+'px Figtree,system-ui,sans-serif';if(me){g.lineWidth=3;g.strokeStyle='#ffffffd9';g.lineJoin='round';g.strokeText(t,X,Y+fs*.04)}g.fillStyle='#22282a';g.fillText(t,X,Y+fs*.04)}
- BV={...V};sharpAt=performance.now()}
+ BV={...V};sharpAt=performance.now();cost=sharpAt-t0}
 function put(g,s,ox,oy,i){const r=P.R[i],k=s;g.save();g.setTransform(s,0,0,s,ox,oy);const m=3;g.beginPath();g.rect(r.b[0]-m,r.b[1]-m,r.b[2]-r.b[0]+2*m,r.b[3]-r.b[1]+2*m);g.clip();g.fillStyle=P.pal[r.c];g.fill(r.p,'evenodd');lines(g);const u=g===bg?dpr:1,z=k/u;g.lineWidth=(g===bg?Math.max(.55,Math.min(1.3,.8*z)):Math.max(.5,.8*z))/z;g.stroke(r.p);g.lineWidth=(g===bg?Math.max(.95,Math.min(3,2*z)):Math.max(.9,2*z))/z;g.stroke(P.ink);g.restore()}
 function draw(){raf||=requestAnimationFrame(frame)}
 function frame(now){raf=0;if(!P)return;let more=false;
  if(fly){const t=Math.min(1,(now-fly.t)/fly.d),e=t<.5?4*t**3:1-(2-2*t)**3/2,k=fly.a.k*(fly.b.k/fly.a.k)**e,m=Math.abs(fly.b.k-fly.a.k)<1e-6?e:(k-fly.a.k)/(fly.b.k-fly.a.k),ax=(W/2-fly.a.x)/fly.a.k,ay=(H/2-fly.a.y)/fly.a.k,bx=(W/2-fly.b.x)/fly.b.k,by=(H/2-fly.b.y)/fly.b.k,w=fly.b.k>fly.a.k?1-(1-e)*fly.a.k/k:e*fly.b.k/k;const u=Math.abs(fly.b.k-fly.a.k)<1e-6?e:Math.max(0,Math.min(1,w));V.k=k;V.x=W/2-(ax+(bx-ax)*u)*k;V.y=H/2-(ay+(by-ay)*u)*k;more=true;if(t>=1){V={...fly.b};fly=null;clamp()}}
  if(replay){const n=Math.min(P.n,Math.ceil((now-replay.t)/replay.d*P.n));for(;replay.i<n;replay.i++){const i=replay.o[replay.i];P.on[i]=1;put(bg,dpr*V.k,dpr*V.x,dpr*V.y,i)}more=true;if(replay.i>=P.n){replay=null;$('win').hidden=false}}
  const same=BV&&BV.k===V.k&&BV.x===V.x&&BV.y===V.y;
- if(!same){if((!moving&&!fly)||now-sharpAt>140)sharp();else more=true}
+ if(!same){if((!moving&&!fly)||now-sharpAt>Math.max(140,cost*8))sharp();else more=true}
  x.setTransform(1,0,0,1,0,0);x.fillStyle='#e7e3da';x.fillRect(0,0,cv.width,cv.height);
  if(BV.k!==V.k||BV.x!==V.x||BV.y!==V.y){x.drawImage(base,dpr*V.x,dpr*V.y,P.w*V.k*dpr,P.h*V.k*dpr);const s=V.k/BV.k;x.drawImage(buf,dpr*(V.x-BV.x*s),dpr*(V.y-BV.y*s),buf.width*s,buf.height*s)}else x.drawImage(buf,0,0);
  // color spreading out from the tap
@@ -130,16 +130,31 @@ const pts=new Map();let press=null,pinch=null,settle;
 const rel=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
 function zoom(X,Y,f){const k=Math.max(fitK*.9,Math.min(maxK,V.k*f)),s=k/V.k;V.x=X-(X-V.x)*s;V.y=Y-(Y-V.y)*s;V.k=k;clamp();draw()}
 const still=()=>{clearTimeout(settle);settle=setTimeout(()=>{moving=pts.size>1;draw()},90)};
-cv.addEventListener('pointerdown',e=>{if(!P||replay)return;wake();fly=null;try{cv.setPointerCapture(e.pointerId)}catch{}const[X,Y]=rel(e);pts.set(e.pointerId,[X,Y]);
- if(pts.size===1){press={X,Y,t:performance.now(),lp:setTimeout(()=>{if(!press||press.moved)return;const i=find(press.X,press.Y);press=null;if(i>=0&&!P.on[i]){navigator.vibrate?.(15);choose(P.R[i].c)}},460)}}
- else{clearTimeout(press?.lp);press=null;const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}}});
-cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!P)return;const[X,Y]=rel(e),o=pts.get(e.pointerId);
- if(pts.size===1){if(press&&!press.moved&&Math.hypot(X-press.X,Y-press.Y)<9)return;if(press&&!press.moved){press.moved=true;clearTimeout(press.lp)}pts.set(e.pointerId,[X,Y]);V.x+=X-o[0];V.y+=Y-o[1];moving=true;clamp();draw();still()}
- else{pts.set(e.pointerId,[X,Y]);const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;moving=true;V.x+=mx-pinch.x;V.y+=my-pinch.y;zoom(mx,my,d/Math.max(1,pinch.d));pinch={d,x:mx,y:my};still()}});
-const up=e=>{if(!pts.delete(e.pointerId)||!P)return;clearTimeout(press?.lp);if(e.type==='pointerup'&&press&&!press.moved&&!pts.size)tap(press.X,press.Y);if(!pts.size){press=null;pinch=null;moving=false;if(V.k<fitK)go(whole0(),200);draw()}};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// Every change of fingers starts the gesture again from where the fingers really are, so a lost "finger up" can't jam it.
+function grip(){moving=pts.size>1;if(pts.size>1){clearTimeout(press?.lp);press=null;const[a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2}}else pinch=null}
+function letGo(){clearTimeout(press?.lp);press=null;pinch=null;moving=false;pts.clear();if(!P||replay)return;if(V.k<fitK)go(whole0(),200);draw()}
+function down(X,Y){press={X,Y,lp:setTimeout(()=>{if(!P||!press||press.moved)return;const i=find(press.X,press.Y);press=null;if(i>=0&&!P.on[i]){navigator.vibrate?.(15);choose(P.R[i].c)}},460)}}
+function drag(id,X,Y){const o=pts.get(id);if(press&&!press.moved){if(Math.hypot(X-press.X,Y-press.Y)<9)return;press.moved=true;clearTimeout(press.lp)}pts.set(id,[X,Y]);V.x+=X-o[0];V.y+=Y-o[1];moving=true;clamp();draw();still()}
+function squeeze(){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;moving=true;V.x+=mx-pinch.x;V.y+=my-pinch.y;zoom(mx,my,Math.max(20,d)/Math.max(20,pinch.d));pinch={d,x:mx,y:my};still()}
+// fingers: the browser's own list of touches is the only record of what is down
+const fingers=e=>[...e.targetTouches].map(t=>[t.identifier,rel(t)]);
+const on=(t,f)=>cv.addEventListener(t,f,{passive:false});
+on('touchstart',e=>{e.preventDefault();if(!P||replay)return;wake();fly=null;const f=fingers(e);pts.clear();f.forEach(([i,p])=>pts.set(i,p));if(f.length===1){clearTimeout(press?.lp);down(...f[0][1])}grip()});
+on('touchmove',e=>{e.preventDefault();if(!P||replay)return;const f=fingers(e);if(f.length!==pts.size||f.some(([i])=>!pts.has(i))){pts.clear();f.forEach(([i,p])=>pts.set(i,p));return grip()}
+ if(f.length===1)drag(f[0][0],...f[0][1]);else if(f.length){f.forEach(([i,p])=>pts.set(i,p));pinch?squeeze():grip()}});
+const lift=e=>{e.preventDefault();const f=fingers(e);if(f.length&&P){pts.clear();f.forEach(([i,p])=>pts.set(i,p));return grip()}const q=press;letGo();if(P&&e.type==='touchend'&&q&&!q.moved)tap(q.X,q.Y)};
+on('touchend',lift);on('touchcancel',lift);
+// mouse and pen
+const pen=e=>e.pointerType!=='touch';
+on('pointerdown',e=>{if(!pen(e)||!P||replay||e.button)return;wake();fly=null;try{cv.setPointerCapture(e.pointerId)}catch{}pts.clear();const p=rel(e);pts.set(e.pointerId,p);clearTimeout(press?.lp);down(...p);grip()});
+on('pointermove',e=>{if(!pen(e)||!P||!pts.has(e.pointerId))return;if(!e.buttons)return letGo();drag(e.pointerId,...rel(e))});
+const up=e=>{if(!pen(e)||!pts.has(e.pointerId))return;const q=press;letGo();if(P&&e.type==='pointerup'&&q&&!q.moved)tap(q.X,q.Y)};
+on('pointerup',up);on('pointercancel',up);
+addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
+// a pinch that starts on the buttons or colors must not zoom the whole page
+for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(!P||replay)return;fly=null;const[X,Y]=rel(e);moving=true;zoom(X,Y,Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*(e.ctrlKey?.012:.004)));still()},{passive:false});
-for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault());
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 new ResizeObserver(size).observe($('stage'));document.fonts?.ready.then(()=>{if(P){sharp();draw()}});
 
 /* ---------- your own photos ---------- */
@@ -154,6 +169,7 @@ $('bMake').onclick=async()=>{$('opts').hidden=true;$('busy').hidden=false;const 
   own.push({id:d.id});$('bNew').before(card(d.id,d.name,d.pal.length,d.r.length,true));$('make').hidden=true;await open(d.id)}
  catch(e){console.error(e);$('make').hidden=true;ask("That photo didn't work",'Something went wrong while drawing it. Try another photo.','Choose another',()=>$('file').click())}};
 
+document.querySelectorAll('.hub,.hub2').forEach(a=>{if(location.hostname.endsWith('github.io'))a.href='../';else a.target='_blank';a.addEventListener('click',flush)});
 gallery();
 if(location.hostname.endsWith('github.io')){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 window.__cr={get P(){return P},get V(){return V},get sel(){return sel},choose};

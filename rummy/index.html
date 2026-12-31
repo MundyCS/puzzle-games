@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rummy"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Rummy</title>
+<meta name="description" content="Basic rummy and Rummy 500 for 2 to 6 people sitting together. Each phone holds one hand.">
+<meta property="og:title" content="Rummy"><meta property="og:description" content="Tap to join the game. Each phone holds one hand."><meta property="og:image" content="https://mundycs.github.io/puzzle-games/rummy/icon-512.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png"><link rel="stylesheet" href="../cards/base.css">
+<style>
+body.rummy{background:#c5d8c9}
+#melds{flex:1 1 0;min-height:64px;overflow:auto;display:flex;flex-wrap:wrap;gap:10px 8px;align-content:flex-start;justify-content:center;padding:10px 12px;--w:38px}#melds p{align-self:center;color:var(--soft);margin:0}
+.meld{display:flex;background:none;padding:4px;border-radius:10px}.meld .pc+.pc{margin-left:-14px}.meld.fit{background:#fff;box-shadow:0 0 0 3px var(--sun)}
+#piles{display:flex;justify-content:center;align-items:flex-start;gap:14px;padding:4px 14px;--w:54px}#deck{background:none;padding:0;position:relative}#deck small{display:block;font-size:13px;margin-top:3px}#deck.on .pc,#pile.on .pc:last-child{outline:3px solid var(--ink);outline-offset:1px}
+#pile{display:flex;padding:0 4px 6px}#pile.long{overflow-x:auto;overscroll-behavior-x:contain;padding:4px 4px 8px;margin-top:-4px}#pile .pc+.pc{margin-left:-28px}#pile .pc.sel{box-shadow:0 0 0 3px var(--sun)}
+#news{margin:4px auto 0}#news svg{display:inline;width:13px;vertical-align:-1px;margin-left:1px}#say{padding-top:4px}#say small{display:block;font:600 15px/1.2 Figtree,sans-serif}
+@media(max-height:700px){.foe em{height:28px;margin-top:2px}.foe{padding-block:4px 3px}#piles{--w:46px}#melds{--w:34px;padding-block:6px}#say{font-size:17px;padding-bottom:4px;min-height:26px}#hand{max-height:calc(var(--w)*2)}#acts{min-height:50px;padding-bottom:4px}}
+</style></head><body>
+<div id="app"></div><div id="sheet" hidden></div><div id="net" role="status" hidden>Reconnecting</div>
+<script src="../cards/config.js"></script><script src="../cards/qrcode.js"></script><script src="engine.js"></script><script src="../cards/net.js"></script><script src="game.js"></script><script src="../cards/shell.js"></script>
+</body></html>

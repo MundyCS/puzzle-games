@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Euchre"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Euchre</title>
+<meta name="description" content="Euchre for 1 to 4 people sitting together. Each phone holds one hand, and the computer fills empty seats.">
+<meta property="og:title" content="Euchre"><meta property="og:description" content="Tap to join the game. Each phone holds one hand."><meta property="og:image" content="https://mundycs.github.io/puzzle-games/euchre/icon-512.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png"><link rel="stylesheet" href="../cards/base.css">
+<style>
+body.euchre{background:#c3d3dd}
+#score{display:flex;justify-content:center;gap:8px;padding:6px 12px 2px;width:100%;max-width:520px;margin:0 auto}#score div{flex:1;background:#ffffffb8;border-radius:14px;padding:6px 10px;display:grid;grid-template-columns:1fr auto;align-items:center;line-height:1.2}#score b{font-size:26px;grid-row:span 2;grid-column:2}#score small{font-size:13.5px;color:var(--ink)}
+#felt{flex:1;min-height:0;position:relative;width:100%;max-width:520px;margin:0 auto;--w:clamp(48px,9.200vh,78px)}
+.pos{position:absolute;text-align:center;background:#ffffffb8;border:3px solid transparent;border-radius:14px;padding:5px 9px;font-size:15px;line-height:1.2;max-width:31%;min-width:74px}.pos.on{background:#fff;border-color:var(--ink)}.pos.out{opacity:.5}.pos span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pos small{display:block;font-size:13px;color:var(--soft)}
+#p1{left:10px;top:50%;transform:translateY(-50%)}#p2{left:50%;top:6px;transform:translateX(-50%);max-width:50%}#p3{right:10px;top:50%;transform:translateY(-50%)}
+.on-table{position:absolute;left:50%;top:54%}.on-table .pc{position:absolute;left:calc(var(--w)*-.5);top:calc(var(--w)*-.71)}.on-table .t0{margin-top:calc(var(--w)*.8)}.on-table .t2{margin-top:calc(var(--w)*-.62)}.on-table .t1{margin-left:calc(var(--w)*-.62)}.on-table .t3{margin-left:calc(var(--w)*.62)}
+.on-table .win{z-index:1;box-shadow:0 0 0 3px var(--sun),0 1px 4px #22282a4d}
+#trump{position:absolute;left:10px;top:8px;background:#fff;border-radius:14px;padding:6px 10px;font-size:14px;line-height:1.2;max-width:31%}#trump svg{width:26px;margin:0 auto 2px}#trump{text-align:center}
+#acts .su{display:grid;place-items:center;width:52px;padding:0}#acts .su svg{width:28px}body.euchre #acts{gap:6px;padding-inline:8px}body.euchre #acts button:not(.su){padding:0 16px}#acts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}.teams h3{font:700 16px Figtree,sans-serif;margin:0 0 6px;text-align:center}.teams button{display:block;width:100%;min-height:54px;border-radius:14px;background:#eeebe4;margin-top:8px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.teams button.free{background:none;box-shadow:inset 0 0 0 2px #c9c4b8;color:var(--soft)}.teams button.me{background:var(--ink);color:#fff}
+#news{margin:2px auto 4px;padding:0 12px}#news svg{display:inline;width:14px;vertical-align:-2px;margin-left:1px}
+@media(max-height:700px){#score div{padding:3px 10px}#say{font-size:18px;padding-bottom:4px;min-height:28px}#acts{min-height:52px;padding-bottom:4px}}
+</style></head><body>
+<div id="app"></div><div id="sheet" hidden></div><div id="net" role="status" hidden>Reconnecting</div>
+<script src="../cards/config.js"></script><script src="../cards/qrcode.js"></script><script src="engine.js"></script><script src="../cards/net.js"></script><script src="game.js"></script><script src="../cards/shell.js"></script>
+</body></html>

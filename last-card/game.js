@@ -169,6 +169,7 @@ async function enter(code){ // open a game by its code
   try{
     const d=await Net.read(code);busy=false;
     if(!d||Date.now()-d.t>1728e5)throw 0;
+    const o=JSON.parse(d.s).g;if(o){location.href=`../${o}/#${code}`;return} // the code is for another card game
     G=null;seenQ=-1;sheet='';me=keep.seats[code]?.id||newId();joinName=keep.name;mode='join';const g=JSON.parse(d.s);
     if(seat(g,me))seatAt(code,me);else history.replaceState(null,'','#'+code);Net.open(code,d);
   }catch(x){busy=false;mode='home';G=null;Net.shut();history.replaceState(null,'',location.pathname);if(x===0&&keep.last===code)keep.last='';err=x===0?`There’s no game with the code ${code}. Check it and try again.`:'Can’t reach the game right now. Check your connection and try again.';paint()}

@@ -24,8 +24,42 @@ const icon=k=>`<svg class="ic" viewBox="0 0 32 32">${I[k]}</svg>`;
 const head=(t,s='')=>`<header><a class="sq" href="${HUB}" aria-label="All games">${icon('hub')}</a><h1>${t}${s?`<small>${s}</small>`:''}</h1><button class="sq" data-a="help" aria-label="How to play">${icon('help')}</button>${mode==='home'||mode==='join'?'':`<button class="sq" data-a="menu" aria-label="Menu">${icon('menu')}</button>`}</header>`;
 
 /* ---------- sound ---------- */
-let ac;const hear=()=>{if(keep.sound)try{ac??=new(window.AudioContext||window.webkitAudioContext);if(ac.state==='suspended')ac.resume()}catch{}};
-function ping(f,at=0,v=.06,d=.16){if(!ac||!keep.sound)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+let ac,out,hiss,tapped=0;
+const hear=()=>{tapped=Date.now();if(keep.sound)try{
+  if(!ac){ac=new(window.AudioContext||window.webkitAudioContext);out=ac.createDynamicsCompressor();out.connect(ac.destination);
+    hiss=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=='running')ac.resume()}catch{}}; // iPhones also stop sound after a call or a locked screen
+const canHear=()=>ac&&keep.sound&&(ac.state==='running'||Date.now()-tapped<800); // don't pile sounds up while the phone has audio paused
+function env(n,t,v,d){const g=ac.createGain();g.gain.setValueAtTime(.0005,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+d);n.connect(g).connect(out);return g}
+function ping(f,at=0,v=.12,d=.18,to=0,type='triangle'){if(!canHear())return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);env(o,t,v,d);o.start(t);o.stop(t+d+.02)}
+function swish(at=0,f=2400,to=1200,v=.3,d=.09){if(!canHear())return;const t=ac.currentTime+at,s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=hiss;b.type='bandpass';b.Q.value=.9;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+d);s.connect(b);env(b,t,v,d);s.start(t,Math.random()*.2);s.stop(t+d+.02)}
+const snap=(at=0)=>{swish(at,3200,900,.55,.07);ping(190,at,.22,.07,90,'sine')}; // a card landing on the pile
+const slide=(at=0)=>swish(at,1300,3400,.28,.11); // a card coming off the deck
+const slides=(n,at=0)=>{for(let i=0;i<Math.min(n,8);i++)slide(at+i*.08)};
+const SOUND={
+  tap(){ping(620,0,.06,.05,480,'sine')},
+  no(){ping(170,0,.14,.1,150,'square');ping(150,.12,.14,.14,125,'square')},
+  join(){ping(523);ping(784,.1)},
+  left(){ping(523);ping(392,.1)},
+  deal(){for(let i=0;i<12;i++)swish(i*.06,1500+i*120,3000,.24,.07);snap(.8)},
+  turn(at=0){ping(659,at,.16,.22);ping(880,at+.13,.16,.34)},
+  call(){[784,988,1319].forEach((f,i)=>ping(f,i*.08,.17,.24))},
+  catch(){ping(880,0,.15,.16,440);ping(587,.16,.15,.3,220)},
+  win(){[523,659,784,1047,784,1047].forEach((f,i)=>ping(f,.25+i*.12,.17,i===5?.7:.26));[523,659].forEach(f=>ping(f,.85,.09,.7))},
+  lose(){[494,440,392,330].forEach((f,i)=>ping(f,.25+i*.17,.13,i===3?.6:.24))},
+  play(e){const k=info(e.card).k;snap();
+    if(k==='s'){ping(700,.09,.14,.1);ping(420,.19,.14,.16)}
+    else if(k==='r'){ping(420,.08,.13,.18,900);ping(900,.26,.13,.18,420)}
+    else if(k==='w'||k==='W')[523,659,784,988].forEach((f,i)=>ping(f,.08+i*.06,.12,.22));
+    if(k==='d'||k==='W')ping(330,k==='W'?.36:.1,.17,.28,130,'sawtooth');
+    if(e.n)slides(e.n,k==='W'?.5:.3)}
+};
+function hearEvent(e,over){ // one sound for each thing that happens at the table
+  if(e.k==='play')SOUND.play(e);else if(e.k==='draw')slides(e.n);else if(e.k==='keep')slide();
+  else if(e.k==='catch'){SOUND.catch();slides(e.n,.45)}else if(e.k==='skip')e.n?slides(e.n):SOUND.left();
+  else SOUND[e.k]?.();
+  if(over)G.winner===me?SOUND.win():SOUND.lose();
+}
 async function awake(){if(mode==='room'&&!lock&&!document.hidden)try{lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}catch{}}
 document.addEventListener('visibilitychange',awake);
 
@@ -139,10 +173,10 @@ function show(g){ // a new game state, from this phone or another one
   if(g.phase!=='over'&&sheet==='scores')sheet='';if(g.phase==='lobby'&&sheet==='menu'&&old?.phase!=='lobby')sheet='';
   clearTimeout(overT);if(g.phase==='over'&&old?.phase!=='over')overT=setTimeout(()=>{if(G?.phase==='over'&&!sheet&&mode!=='join'){sheet='scores';paint()}},old?1400:0);
   paint();
-  if(play){fly($('#pile .card:last-child'),from);if(e.q>seenQ)ping(e.who===me?520:440)}
+  if(play)fly($('#pile .card:last-child'),from);
   if(drew){let n=0;for(const i of myself()?.hand||[])if(!had.has(i))fly($(`#hand [data-v="${i}"]`),deck,60*n++)}
-  if(e&&e.q!==seenQ&&old){if(e.k==='call'||e.k==='catch'){ping(784);ping(988,.1)}if(g.phase==='over'&&old.phase==='play')[523,659,784,1047].forEach((f,i)=>ping(f,i*.11,.07,.3))}
-  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{ping(659,0,.08,.2);ping(880,.13,.08,.3);try{navigator.vibrate?.(70)}catch{}},250);
+  const fresh_=e&&e.q!==seenQ&&(old||e.k==='deal'&&mode==='practice');if(fresh_&&mode!=='join')hearEvent(e,g.phase==='over'&&old?.phase==='play');
+  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{SOUND.turn();try{navigator.vibrate?.(70)}catch{}},!fresh_?250:e.k==='deal'?1050:350+(e.n||0)*80);
   lastTurn=g.phase==='play'?g.turn:'';seenQ=e?.q??g.q;if(mode==='practice')runBots();
 }
 setInterval(()=>{if(mode==='room'&&G?.phase==='play'&&G.turn!==me&&!sheet&&Date.now()-turnAt>40000&&!$('[data-a=skip]')&&myself())paint()},3000);
@@ -179,7 +213,7 @@ const nameNow=()=>{const n=($('#name')?.value||'').trim().slice(0,12);if(n){keep
 const needName=()=>{err='Type your name first.';paint();$('#name').focus()};
 const DO={
   help(){sheet='help';paint()},menu(){sheet='menu';sure='';paint()},shut(){sheet='';paint()},scores(){sheet='scores';paint()},
-  sound(){keep.sound=!keep.sound;store();hear();ping(784);paint()},
+  sound(){keep.sound=!keep.sound;store();hear();SOUND.join();paint()},
   async create(){const n=nameNow();if(!n)return needName();const id=newId();busy=true;err='';paint();G=null;me=id;mode='room';
     try{await Net.create(id,n);seatAt(Net.code,id);busy=false;paint()}catch{mode='home';G=null;busy=false;err='Can’t reach the game service right now. Check your connection and try again.';paint()}},
   find(){nameNow();const c=$('#cd').value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){err='The code is four letters.';return paint()}enter(c)},
@@ -192,7 +226,7 @@ const DO={
   practice(){nameNow();sheet='many';paint()},
   bots(v){bots.forEach(clearTimeout);me='me';mode='practice';sheet='';lastTurn='';G=null;let g=act(fresh(),me,{do:'join',name:keep.name||'You'});const N=mix(['Juno','Otis','Mabel','Rex','Pip','Wanda','Hugo'].filter(n=>n!==keep.name));for(let i=1;i<+v;i++)g=act(g,'b'+i,{do:'join',name:N[i],bot:true});show(act(g,me,{do:'start',round:0}))},
   opt(v){move({do:'opt',o:v,on:!G.opt[v]})},start(){move({do:'start',round:G.round})},lobby(){move({do:'lobby'})},
-  play(v,el){const i=+v;if(!canPlay(G,myself(),i)){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');return}if(isWild(i)){wild=i;sheet='color';return paint()}move({do:'play',card:i})},
+  play(v,el){const i=+v;if(!canPlay(G,myself(),i)){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');SOUND.no();return}if(isWild(i)){wild=i;sheet='color';return paint()}move({do:'play',card:i})},
   col(v){sheet='';paint();move({do:'play',card:wild,col:v})},
   draw(){if(G.turn===me&&G.drawn===null)move({do:'draw'})},keep(){move({do:'keep'})},call(){move({do:'call'})},catch(v){move({do:'catch',who:v})},
   async copy(){try{await navigator.clipboard.writeText(invite())}catch{const t=document.createElement('textarea');t.value=invite();document.body.append(t);t.select();document.execCommand('copy');t.remove()}copied=true;paint();setTimeout(()=>{copied=false;if(G)paint()},2500)},
@@ -200,7 +234,7 @@ const DO={
   async kick(v){if(sure!==v){sure=v;return paint()}sure='';await move({do:'leave',who:v});paint()},
   async leave(){if(sure!=='leave'){sure='leave';return paint()}sure='';if(mode==='room'){const c=Net.code;await move({do:'leave'});delete keep.seats[c];if(keep.last===c)keep.last='';store()}quit()}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');hear();awake();if(b){DO[b.dataset.a](b.dataset.v,b)}else if(e.target===sheetEl&&sheet!=='scores'){sheet='';paint()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');hear();awake();if(b){if(!['play','draw','keep','call','catch','sound','start','bots'].includes(b.dataset.a))SOUND.tap();DO[b.dataset.a](b.dataset.v,b)}else if(e.target===sheetEl&&sheet!=='scores'){sheet='';paint()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){sheet='';paint()}if(e.key==='Enter'&&e.target.id==='cd')DO.find();if(e.key==='Enter'&&e.target.id==='name'){e.target.blur();if(mode==='join')DO.enter()}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 const fromLink=()=>{const c=location.hash.slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(c)&&c!==Net.code){bots.forEach(clearTimeout);enter(c);return true}};

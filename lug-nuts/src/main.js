@@ -211,8 +211,8 @@ function frame(t){
     put(feet,i,x,y,z);if(s.post)put(stubs,sN++,x,Y-.05,z,turn);else put(rods,rN++,x,Y-.05,z,turn);
     b.forEach((u,j)=>{const w=u.pop?(t-u.pop)/420:1;if(w<1)live=true;for(let e=0;e<NUTS;e++){if(u.land&&t<u.land[e])continue;const l=j>=b.length-k?lifts[i]:0;
       one(u.c,x,Y+(j*NUTS+e)*NH+l,z,turn+l*1.7+(w<1?ease(Math.max(0,w))*Math.PI/3*2:0),u.h||w<.45)}});
-    const can=pick>=0&&pick!==i&&room(pick,i),tgt=hint?.[1]===i;
-    if(can||tgt){const v=tgt?1.02+.05*Math.sin(t/170):1;if(tgt&&!still)live=true;put(rings,gN,x,y+.12,z,0,v,1);put(glow,gN++,x,y+.1+(s.top+.3)/2,z,0,v,s.top+.3)}
+    const tgt=hint?.[1]===i; // only the Hint button marks a bolt
+    if(tgt){const v=1.02+.05*Math.sin(t/170);if(!still)live=true;put(rings,gN,x,y+.12,z,0,v,1);put(glow,gN++,x,y+.1+(s.top+.3)/2,z,0,v,s.top+.3)}
     if(i in caps){if(t<caps[i])live=true;else{const p=still?1:Math.min(1,(t-caps[i])/420);if(p<1)live=true;put(crown,cN++,x,Y+G.big*NUTS*NH+(1-ease(p))*2.6,z,turn+(1-p)*9)}}
   });
   for(const f of fly){ // unscrew, swing over, screw down

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sudoku"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sudoku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Sudoku is the classic number puzzle for one player on a phone. A white nine by nine grid sits on a plain stone background with a number pad below. You tap a square, then a number, or write small notes. It has easy, medium, hard and expert puzzles, endless new ones, undo, automatic notes, hints, a clock that can pause, and best times.">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<style>
+@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(f6.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:700;font-display:swap;src:url(f7.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#22282a;--soft:#565c5a;--sun:#c8502c;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#e7e3da}
+body{font:600 16px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--st) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+header{display:flex;align-items:center;gap:8px;padding:10px 14px 4px;width:100%;max-width:720px;margin:auto}
+h1{font:700 24px/1.1 Figtree,system-ui,sans-serif;margin:0;flex:1}
+h1 small{display:block;font:600 16px/1.2 Figtree,system-ui,sans-serif;margin-top:3px;color:var(--soft)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+a.hub{color:inherit;text-decoration:none;touch-action:manipulation}a.hub:focus-visible{outline:3px solid #c8502c;outline-offset:2px}.sq.hub:active{background:#f1eee7}a.big.hub{display:grid;place-items:center}
+button:focus-visible,input:focus-visible{outline:3px solid #c8502c;outline-offset:2px}
+.sq{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;padding:0}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+header{position:relative}#say{position:absolute;z-index:2;left:10px;right:180px;top:6px;min-height:56px;display:grid;align-content:center;background:#fff;color:#22282a;border-radius:12px;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f;padding:6px 14px;font-size:16px;line-height:1.2;opacity:0;pointer-events:none;transition:opacity .2s}#say.show{opacity:1;pointer-events:auto}
+nav{display:flex;gap:4px;width:min(calc(100% - 24px),460px);margin:2px auto calc(10px + var(--sb));padding:5px;border-radius:24px;background:#fff;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a14}
+nav button{flex:1;height:58px;border-radius:18px;background:none;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13.5px;line-height:1;padding:0}
+nav button:active{background:#22282a12}nav button:disabled{opacity:.38}nav button.on{background:var(--sun);color:#fff}
+.sheet{position:fixed;inset:0;z-index:5;background:#22282a8c;display:grid;place-items:center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb));overflow:auto}
+.card{width:min(100%,380px);background:#fff;color:#22282a;border-radius:20px;padding:24px;box-shadow:0 24px 60px #22282a40}
+.card h2{font:700 28px/1.05 Figtree,system-ui,sans-serif;margin:0 0 10px}
+.card p{margin:0 0 12px;text-wrap:pretty}
+.big{display:block;width:100%;min-height:52px;border-radius:16px;background:#eeebe4;font-weight:700;font-size:18px;padding:0 8px;margin-top:12px;color:#22282a}
+.big:active{filter:brightness(.92)}.big.go{background:var(--sun);color:#fff}
+.row{display:flex;gap:8px;align-items:center;margin-top:12px}.row .big{margin:0;flex:1}.row .step{flex:0 0 54px}
+input[type=number]{flex:1;height:52px;border-radius:16px;border:2px solid #c9c4b8;background:#fff;color:#22282a;font:700 22px Figtree,sans-serif;text-align:center;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{display:none}
+#win{background:none;align-items:end;pointer-events:none}#win .card{pointer-events:auto;text-align:center;padding:20px;animation:rise .4s ease-out}#win p{margin:0}
+@keyframes rise{from{transform:translateY(40px);opacity:0}}
+@media(max-width:350px){header{gap:6px}.sq,h1{font-size:20px}h1 small{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,2vh,20px);padding:4px 12px;--b:min(calc(100vw - 24px),520px,calc(100dvh - var(--st) - var(--sb) - 290px))}
+#info{display:flex;align-items:center;gap:8px;width:var(--b);margin:0 auto;min-height:44px;color:var(--soft)}#info>*{flex:1 1 0}#bKind{background:none;padding:0 4px;min-height:44px;text-align:left;text-decoration:underline;text-underline-offset:3px}#bad{text-align:center;white-space:nowrap}#clock{display:flex;justify-content:flex-end;align-items:center;font-variant-numeric:tabular-nums}#bPause{width:44px;height:44px;background:none;display:grid;place-items:center;padding:0;margin-right:-8px}#bPause svg{width:20px;height:20px}
+#wrap{position:relative;width:var(--b);height:var(--b);margin:0 auto;flex:none}#board{width:100%;height:100%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));background:#fff;border:3px solid var(--ink);border-radius:10px;overflow:hidden;box-shadow:0 1px 2px #22282a1f,0 8px 24px #22282a1f}
+#board button{background:#fff;padding:0;border-right:1px solid #cfcabd;border-bottom:1px solid #cfcabd;font-size:calc(var(--b)*.066);line-height:1;color:#1f5f9e;font-weight:600;display:grid;place-items:center;position:relative}#board button:nth-child(9n){border-right:0}#board button:nth-child(n+73){border-bottom:0}#board .r{border-right:2.5px solid var(--ink)}#board .d{border-bottom:2.5px solid var(--ink)}
+#board .given{color:var(--ink);font-weight:700}#board .near{background:#f3ede0}#board .same{background:#f9d9ae}#board .sel{background:#f4b566}#board .red{color:#b8230f;background:#fbdcd4}#board .red.sel{background:#f2a899}#board .tip{background:#bfe6cd}#board button:focus-visible{outline-offset:-3px}
+#board i{width:100%;height:100%;padding:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-style:normal;font-size:calc(var(--b)*.0285);color:#4d5452}#board u{text-decoration:none;display:grid;place-items:center;border-radius:4px}#board u.hit{background:var(--sun);color:#fff}
+#board.paused button{background:#fff}#resume{position:absolute;inset:0;width:100%;height:100%;background:#fffc;border-radius:10px;font-weight:700;font-size:20px;display:grid;place-content:center}#resume span{background:var(--sun);color:#fff;border-radius:26px;padding:14px 30px}
+#pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:var(--b);min-width:min(calc(100vw - 24px),460px);margin:0 auto}#pad button{height:60px;border-radius:12px;background:#fff;padding:0;display:grid;place-content:center;justify-items:center;line-height:1;box-shadow:0 1px 2px #22282a1f}#pad b{font-size:27px;color:#1f5f9e}#pad small{font-size:13px;color:var(--soft);margin-top:3px;min-height:13px}#pad button:active{background:#f4b566}#pad button:disabled{opacity:.3}#pad .on{background:#f9d9ae}
+nav button{font-size:13px}#kinds small{display:block;font-size:15px;font-weight:600;margin-top:2px}#kinds .big{min-height:62px;line-height:1.2}
+@media(max-height:640px){#pad button{height:48px}#pad b{font-size:23px}nav button{height:50px}#info{min-height:36px}#stage{gap:6px;--b:min(calc(100vw - 24px),520px,calc(100dvh - var(--st) - var(--sb) - 242px))}}
+</style></head><body>
+<div id="app">
+<header><div id="say" aria-live="polite"></div><a class="sq hub" href="https://mundycs.github.io/puzzle-games/" target="_blank" aria-label="All games"><svg viewBox="0 0 32 32"><path d="M6 6h7v7H6zM19 6h7v7h-7zM6 19h7v7H6zM19 19h7v7h-7z"/></svg></a><h1>Sudoku</h1>
+<button class="sq" id="bNew" aria-label="New puzzle"><svg viewBox="0 0 32 32"><path d="M16 6v20M6 16h20"/></svg></button>
+<button class="sq" id="bHelp" aria-label="How to play"><svg viewBox="0 0 32 32"><path d="M10.5 11.500Q11 6 16.5 6T22 11.300Q22 15 16.3 17.500V20M16.3 26v.2"/></svg></button>
+<button class="sq" id="bMenu" aria-label="Levels and settings"><svg viewBox="0 0 32 32"><path d="M6 9h20M6 16h20M6 23h20"/></svg></button></header>
+<div id="stage"><div id="info"><button id="bKind" aria-label="Change difficulty"><span id="kind"></span></button><span id="bad" aria-live="polite"></span><span id="clock"><span id="time"></span><button id="bPause" aria-label="Pause"><svg viewBox="0 0 32 32"><path d="M11 7v18M21 7v18"/></svg></button></span></div>
+<div id="wrap"><div id="board" role="group" aria-label="Sudoku board"></div><button id="resume" hidden><span>Keep playing</span></button></div>
+<div id="pad" role="group" aria-label="Numbers"></div></div>
+<nav>
+<button id="bUndo"><svg viewBox="0 0 32 32"><path d="M10 5L4 11l6 6M4.5 11H18a8.5 8.5 0 0 1 0 17h-7"/></svg>Undo</button>
+<button id="bErase"><svg viewBox="0 0 32 32"><path d="M13 26l-7-7a2 2 0 0 1 0-3L17 5a2 2 0 0 1 3 0l7 7a2 2 0 0 1 0 3L16 26zM11 11l10 10M13 26h14"/></svg>Erase</button>
+<button id="bFill"><svg viewBox="0 0 32 32"><path d="M5 5h22v22H5zM12.300 5v22M19.700 5v22M5 12.300h22M5 19.700h22"/></svg>Fill notes</button>
+<button id="bPen"><svg viewBox="0 0 32 32"><path d="M6 26l1.500-6.500L21 6l5 5-13.500 13.500zM18 9l5 5"/></svg><span id="penT">Notes</span></button>
+<button id="bHint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-4-5-4-11a8 8 0 0 1 16 0c0 6-4 7-4 11zM13 28h6"/></svg>Hint</button>
+</nav></div>
+<div class="sheet" id="win" hidden><div class="card"><h2>Solved</h2><p id="winT"></p><button class="big go" id="bNext"></button><button class="big" id="mNew">Pick a difficulty</button></div></div>
+<div class="sheet" id="new" hidden><div class="card" role="dialog" aria-label="New puzzle"><h2>New puzzle</h2><p id="lose">This replaces the one you’re working on.</p><div id="kinds"></div><button class="big" data-shut>Back</button></div></div>
+<div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
+<p>Fill the grid so every row, every column and every 3 by 3 box has the numbers 1 to 9, once each.</p>
+<p><b>Play:</b> tap a square, then a number. The small count under each number is how many are left to place.</p>
+<p><b>Notes:</b> turn Notes on to pencil in small numbers. Fill notes writes in everything that could fit.</p>
+<p><b>Stuck?</b> Tap Hint to see which square to look at, and again to fill it in. Every puzzle has one answer and never needs a guess.</p>
+<button class="big go" data-shut>Play</button></div></div>
+<div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Settings"><h2>Settings</h2>
+<button class="big" id="tMarks"></button>
+<button class="big" id="tClock"></button>
+<button class="big" id="tSound"></button>
+<button class="big" id="bAgain">Restart this puzzle</button>
+<a class="big hub" href="https://mundycs.github.io/puzzle-games/" target="_blank">All games</a>
+<button class="big go" data-shut>Back to the game</button></div></div>
+<script src="engine.js"></script><script src="game.js"></script>
+</body></html>

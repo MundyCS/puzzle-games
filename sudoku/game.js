@@ -18,6 +18,7 @@ for(let n=1;n<10;n++){const b=document.createElement('button');b.dataset.n=n;b.i
 const time=s=>(s>=3600?(s/3600|0)+':'+String((s/60|0)%60).padStart(2,'0'):(s/60|0))+':'+String(Math.floor(s)%60).padStart(2,'0');
 const wrong=i=>S.v[i]&&S.v[i]!==S.sol[i];
 const clash=i=>S.v[i]&&PEERS[i].some(j=>S.v[j]===S.v[i]); // without mistake marks, only show what anyone could see
+const spent=n=>S.v.filter((x,i)=>x===n&&(!save.marks||!wrong(i))).length>=9; // all nine are placed
 function clock(){$('time').textContent=save.clock?time(S.t):'';$('bPause').hidden=!save.clock||won}
 function paint(){
   const v=sel>=0?S.v[sel]:0;
@@ -25,10 +26,10 @@ function paint(){
     const h=paused?'':n?String(n):m?'<i>'+[1,2,3,4,5,6,7,8,9].map(k=>`<u${v===k&&m&bit(k)?' class="hit"':''}>${m&bit(k)?k:''}</u>`).join('')+'</i>':'';if(b.innerHTML!==h)b.innerHTML=h;
     b.setAttribute('aria-label',`Row ${(i/9|0)+1}, column ${i%9+1}, ${n||'empty'}${red?', wrong':''}`)});
   board.classList.toggle('paused',paused);$('resume').hidden=!paused;
-  key.forEach((b,k)=>{const left=9-S.v.filter((x,i)=>x===k+1&&(!save.marks||!wrong(i))).length;b.disabled=left<=0&&!pen||won||paused;b.lastChild.textContent=left>0?left:'';b.classList.toggle('on',pen&&sel>=0&&!S.v[sel]&&!!(S.m[sel]&bit(k+1)));b.setAttribute('aria-label',`${k+1}, ${Math.max(0,left)} left`)});
+  key.forEach((b,k)=>{const left=9-S.v.filter((x,i)=>x===k+1&&(!save.marks||!wrong(i))).length;b.disabled=won||paused;const out=left<=0&&!pen;b.classList.toggle('out',out);b.setAttribute('aria-disabled',out);b.lastChild.textContent=left>0?left:'';b.classList.toggle('on',pen&&sel>=0&&!S.v[sel]&&!!(S.m[sel]&bit(k+1)));b.setAttribute('aria-label',`${k+1}, ${Math.max(0,left)} left`)});
   $('kind').textContent=KIND[S.kind].name;$('bad').textContent=save.marks?S.bad+(S.bad===1?' mistake':' mistakes'):'';clock();
   const off=won||paused;$('bUndo').disabled=off||!S.log.length;$('bErase').disabled=off||sel<0||!!S.b[sel]||!(S.v[sel]||S.m[sel]);$('bFill').disabled=$('bPen').disabled=$('bHint').disabled=off;
-  $('bPen').classList.toggle('on',pen);$('bPen').setAttribute('aria-pressed',pen);$('penT').textContent=pen?'Notes on':'Notes';$('bHint').classList.toggle('on',!!tip);
+  pad.classList.toggle('pen',pen);$('bPen').classList.toggle('on',pen);$('bPen').setAttribute('aria-pressed',pen);$('penT').textContent=pen?'Notes on':'Notes';$('bHint').classList.toggle('on',!!tip);
 }
 function say(t,ms=3200){const e=$('say');e.textContent=t;e.classList.add('show');clearTimeout(say.t);say.t=setTimeout(hush,ms)}
 const hush=()=>$('say').classList.remove('show');
@@ -52,6 +53,18 @@ function press(n){
   if(S.b[sel]){say('That number came with the puzzle.',1800);return}
   if(pen){if(S.v[sel])return say('Erase the number first to write notes there.',2200);mark();S.m[sel]^=bit(n);ping(S.m[sel]&bit(n)?620:430,0,.045,.06)}else put(sel,n);
   store();paint();
+}
+// A quick second tap on the same number takes the first one back, switches between numbers and notes, and puts it in the other way.
+let first=null;
+function tapKey(n){
+  if(won||paused)return;const now=performance.now(),f=first;
+  if(f&&f.n===n&&f.sel===sel&&now-f.at<350){
+    first=null;if(sel>=0){S.v=f.v;S.m=f.m;S.bad=f.bad;S.log=f.log}
+    pen=!pen;hush();
+    if(sel>=0&&!S.b[sel]&&!S.v[sel]&&!(pen&&S.m[sel]&bit(n))&&(pen||!spent(n)))press(n);else{wake();ping(pen?620:430,0,.05,.06);store();paint()}
+    if(!won)say(pen?'Notes on. Double-tap a number to switch back.':'Numbers on. Double-tap a number for notes.',2200);return}
+  first={n,sel,at:now,v:[...S.v],m:[...S.m],bad:S.bad,log:[...S.log]};
+  if(pen||!spent(n))press(n);
 }
 function pick(i){wake();if(paused)return pause(false);if(won)return;hush();if(tip&&tip.i!==i)tip=null;sel=sel===i&&!tip?-1:i;ping(360,0,.025,.04);paint()}
 function erase(){if(sel<0||S.b[sel])return;wake();mark();S.v[sel]=0;S.m[sel]=0;tip=null;ping(300,0,.06,.1,220);store();paint()}
@@ -86,7 +99,7 @@ setInterval(()=>{const n=Date.now();if(S&&!won&&!paused&&!document.hidden&&!busy
 document.addEventListener('visibilitychange',()=>{last=0;if(S)store()});addEventListener('pagehide',()=>{if(S)store()});
 
 /* ---------- buttons ---------- */
-board.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)});pad.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)press(+b.dataset.n)});
+board.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)});pad.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)tapKey(+b.dataset.n)});
 $('resume').onclick=()=>pause(false);$('bPause').onclick=()=>{wake();pause(!paused)};
 $('bUndo').onclick=undo;$('bErase').onclick=erase;$('bFill').onclick=fill;$('bHint').onclick=hint;$('bPen').onclick=()=>{wake();pen=!pen;ping(pen?620:430,0,.05,.06);paint()};
 const shut=()=>{for(const s of sheets)$(s).hidden=true;if(!save.seen){save.seen=true;store()}};

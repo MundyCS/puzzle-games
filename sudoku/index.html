@@ -44,7 +44,7 @@ input[type=number]::-webkit-inner-spin-button{display:none}
 #board .given{color:var(--ink);font-weight:700}#board .near{background:#f3ede0}#board .same{background:#f9d9ae}#board .sel{background:#f4b566}#board .red{color:#b8230f;background:#fbdcd4}#board .red.sel{background:#f2a899}#board .tip{background:#bfe6cd}#board button:focus-visible{outline-offset:-3px}
 #board i{width:100%;height:100%;padding:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-style:normal;font-size:calc(var(--b)*.0285);color:#4d5452}#board u{text-decoration:none;display:grid;place-items:center;border-radius:4px}#board u.hit{background:var(--sun);color:#fff}
 #board.paused button{background:#fff}#resume{position:absolute;inset:0;width:100%;height:100%;background:#fffc;border-radius:10px;font-weight:700;font-size:20px;display:grid;place-content:center}#resume span{background:var(--sun);color:#fff;border-radius:26px;padding:14px 30px}
-#pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:var(--b);min-width:min(calc(100vw - 24px),460px);margin:0 auto}#pad button{height:60px;border-radius:12px;background:#fff;padding:0;display:grid;place-content:center;justify-items:center;line-height:1;box-shadow:0 1px 2px #22282a1f}#pad b{font-size:27px;color:#1f5f9e}#pad small{font-size:13px;color:var(--soft);margin-top:3px;min-height:13px}#pad button:active{background:#f4b566}#pad button:disabled{opacity:.3}#pad .on{background:#f9d9ae}
+#pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:var(--b);min-width:min(calc(100vw - 24px),460px);margin:0 auto}#pad button{height:60px;border-radius:12px;background:#fff;padding:0;display:grid;place-content:center;justify-items:center;line-height:1;box-shadow:0 1px 2px #22282a1f}#pad b{font-size:27px;color:#1f5f9e}#pad small{font-size:13px;color:var(--soft);margin-top:3px;min-height:13px}#pad button:active{background:#f4b566}#pad button:disabled,#pad .out{opacity:.3}#pad .out:active{background:#fff}#pad.pen b{font-size:20px;line-height:27px;color:#4d5452}#pad .on{background:#f9d9ae}
 nav button{font-size:13px}#kinds small{display:block;font-size:15px;font-weight:600;margin-top:2px}#kinds .big{min-height:62px;line-height:1.2}
 @media(max-height:640px){#pad button{height:48px}#pad b{font-size:23px}nav button{height:50px}#info{min-height:36px}#stage{gap:6px;--b:min(calc(100vw - 24px),520px,calc(100dvh - var(--st) - var(--sb) - 242px))}}
 </style></head><body>
@@ -68,7 +68,7 @@ nav button{font-size:13px}#kinds small{display:block;font-size:15px;font-weight:
 <div class="sheet" id="help" hidden><div class="card" role="dialog" aria-label="How to play"><h2>How to play</h2>
 <p>Fill the grid so every row, every column and every 3 by 3 box has the numbers 1 to 9, once each.</p>
 <p><b>Play:</b> tap a square, then a number. The small count under each number is how many are left to place.</p>
-<p><b>Notes:</b> turn Notes on to pencil in small numbers. Fill notes writes in everything that could fit.</p>
+<p><b>Notes:</b> turn Notes on, or double-tap a number, to pencil in small numbers. Double-tap again to switch back. Fill notes writes in everything that could fit.</p>
 <p><b>Stuck?</b> Tap Hint to see which square to look at, and again to fill it in. Every puzzle has one answer and never needs a guess.</p>
 <button class="big go" data-shut>Play</button></div></div>
 <div class="sheet" id="menu" hidden><div class="card" role="dialog" aria-label="Settings"><h2>Settings</h2>

@@ -1,7 +1,7 @@
 // Sudoku: the page, taps, notes, sound and saving. The puzzles come from engine.js.
 {
 const $=i=>document.getElementById(i),KEY='sudoku-1',bit=n=>1<<n;
-let save={kind:'medium',sound:true,marks:true,clock:true,seen:false,best:{},done:{},g:null},S=null,sel=-1,pen=false,tip=null,paused=false,won=false,last=0,held=0;
+let save={kind:'medium',sound:true,marks:true,clock:true,seen:false,best:{},done:{},g:null},S=null,sel=-1,pen=false,tip=null,paused=false,won=false,last=0,held=0,lit=0; // lit: the number picked up, if any
 // A game is {kind, b: the given numbers, sol, v: what is in each square, m: notes, t: seconds, bad: mistakes, help: hints used, log}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&KIND[s.kind])save={...save,...s}}catch{}
 const store=()=>{save.g=won?null:S;try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
@@ -21,12 +21,12 @@ const clash=i=>S.v[i]&&PEERS[i].some(j=>S.v[j]===S.v[i]); // without mistake mar
 const spent=n=>S.v.filter((x,i)=>x===n&&(!save.marks||!wrong(i))).length>=9; // all nine are placed
 function clock(){$('time').textContent=save.clock?time(S.t):'';$('bPause').hidden=!save.clock||won}
 function paint(){
-  const v=sel>=0?S.v[sel]:0;
-  cell.forEach((b,i)=>{const n=S.v[i],m=S.m[i],red=!S.b[i]&&(save.marks?wrong(i):clash(i));b.classList.toggle('given',!!S.b[i]);b.classList.toggle('red',!!red);b.classList.toggle('sel',i===sel);b.classList.toggle('same',!!v&&n===v&&i!==sel);b.classList.toggle('near',sel>=0&&i!==sel&&PEERS[sel].includes(i));b.classList.toggle('tip',tip?.i===i);
+  const v=lit||(sel>=0?S.v[sel]:0);
+  cell.forEach((b,i)=>{const n=S.v[i],m=S.m[i],red=!S.b[i]&&(save.marks?wrong(i):clash(i));b.classList.toggle('given',!!S.b[i]);b.classList.toggle('red',!!red);b.classList.toggle('sel',i===sel);b.classList.toggle('same',!!v&&n===v&&i!==sel);b.classList.toggle('near',!lit&&sel>=0&&i!==sel&&PEERS[sel].includes(i));b.classList.toggle('tip',tip?.i===i);
     const h=paused?'':n?String(n):m?'<i>'+[1,2,3,4,5,6,7,8,9].map(k=>`<u${v===k&&m&bit(k)?' class="hit"':''}>${m&bit(k)?k:''}</u>`).join('')+'</i>':'';if(b.innerHTML!==h)b.innerHTML=h;
     b.setAttribute('aria-label',`Row ${(i/9|0)+1}, column ${i%9+1}, ${n||'empty'}${red?', wrong':''}`)});
   board.classList.toggle('paused',paused);$('resume').hidden=!paused;
-  key.forEach((b,k)=>{const left=9-S.v.filter((x,i)=>x===k+1&&(!save.marks||!wrong(i))).length;b.disabled=won||paused;const out=left<=0&&!pen;b.classList.toggle('out',out);b.setAttribute('aria-disabled',out);b.lastChild.textContent=left>0?left:'';b.classList.toggle('on',pen&&sel>=0&&!S.v[sel]&&!!(S.m[sel]&bit(k+1)));b.setAttribute('aria-label',`${k+1}, ${Math.max(0,left)} left`)});
+  key.forEach((b,k)=>{const left=9-S.v.filter((x,i)=>x===k+1&&(!save.marks||!wrong(i))).length;b.disabled=won||paused;const out=left<=0&&!pen;b.classList.toggle('out',out);b.setAttribute('aria-disabled',out);b.lastChild.textContent=left>0?left:'';b.classList.toggle('held',lit===k+1);b.setAttribute('aria-pressed',lit===k+1);b.classList.toggle('on',pen&&!lit&&sel>=0&&!S.v[sel]&&!!(S.m[sel]&bit(k+1)));b.setAttribute('aria-label',`${k+1}, ${Math.max(0,left)} left`)});
   $('kind').textContent=KIND[S.kind].name;$('bad').textContent=save.marks?S.bad+(S.bad===1?' mistake':' mistakes'):'';clock();
   const off=won||paused;$('bUndo').disabled=off||!S.log.length;$('bErase').disabled=off||sel<0||!!S.b[sel]||!(S.v[sel]||S.m[sel]);$('bFill').disabled=$('bPen').disabled=$('bHint').disabled=off;
   pad.classList.toggle('pen',pen);$('bPen').classList.toggle('on',pen);$('bPen').setAttribute('aria-pressed',pen);$('penT').textContent=pen?'Notes on':'Notes';$('bHint').classList.toggle('on',!!tip);
@@ -49,24 +49,36 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function sweep(set,from){if(still)return;for(const j of set){const d=Math.abs((j/9|0)-(from/9|0))+Math.abs(j%9-from%9);cell[j].animate([{backgroundColor:'#f6c445'},{backgroundColor:'#fff'}],{duration:420,delay:d*35})}}
 function press(n){
   if(won||paused)return;wake();hush();tip=null;
-  if(sel<0){say('Tap a square first, then a number.');return}
+  if(sel<0){say('Pick a square first.');return}
   if(S.b[sel]){say('That number came with the puzzle.',1800);return}
   if(pen){if(S.v[sel])return say('Erase the number first to write notes there.',2200);mark();S.m[sel]^=bit(n);ping(S.m[sel]&bit(n)?620:430,0,.045,.06)}else put(sel,n);
   store();paint();
 }
-// A quick second tap on the same number takes the first one back, switches between numbers and notes, and puts it in the other way.
+// Whatever is tapped first stays picked. Square first: numbers go in it. Number first: it is held, and goes in every square tapped.
+// A quick second tap on a number switches between numbers and notes and holds that number.
 let first=null;
+const tell=()=>say(`${pen?'Notes':'Numbers'}: tap every square that gets ${pen?'a small':'a'} ${lit}.`,2600);
 function tapKey(n){
-  if(won||paused)return;const now=performance.now(),f=first;
-  if(f&&f.n===n&&f.sel===sel&&now-f.at<350){
-    first=null;if(sel>=0){S.v=f.v;S.m=f.m;S.bad=f.bad;S.log=f.log}
-    pen=!pen;hush();
-    if(sel>=0&&!S.b[sel]&&!S.v[sel]&&!(pen&&S.m[sel]&bit(n))&&(pen||!spent(n)))press(n);else{wake();ping(pen?620:430,0,.05,.06);store();paint()}
-    if(!won)say(pen?'Notes on. Double-tap a number to switch back.':'Numbers on. Double-tap a number for notes.',2200);return}
-  first={n,sel,at:now,v:[...S.v],m:[...S.m],bad:S.bad,log:[...S.log]};
-  if(pen||!spent(n))press(n);
+  if(won||paused)return;const now=performance.now(),f=first;tip=null;
+  if(f&&f.n===n&&f.sel===sel&&now-f.at<500){
+    first=null;S.v=f.v;S.m=f.m;S.bad=f.bad;S.log=f.log;pen=!pen;
+    const into=!f.held&&sel>=0&&!S.b[sel]&&!S.v[sel]&&!(pen&&S.m[sel]&bit(n))&&(pen||!spent(n));
+    if(into)press(n);else{wake();ping(pen?620:430,0,.05,.06)}
+    if(won)return;lit=pen||!spent(n)?n:0;if(!into)sel=-1;store();paint();if(lit)tell();else say('All nine are placed. Numbers on.',2200);return}
+  first={n,sel,at:now,held:lit,v:[...S.v],m:[...S.m],bad:S.bad,log:[...S.log]};
+  if(!pen&&spent(n))return;
+  if(sel>=0&&!lit)return press(n);
+  wake();hush();ping(lit===n?330:480,0,.045,.06);
+  if(lit===n){lit=0;sel=-1;first.sel=-1;paint();return}
+  lit=n;sel=-1;first.sel=-1;paint();tell();
 }
-function pick(i){wake();if(paused)return pause(false);if(won)return;hush();if(tip&&tip.i!==i)tip=null;sel=sel===i&&!tip?-1:i;ping(360,0,.025,.04);paint()}
+function drop(i){ // put the held number in square i, or take it out again
+  const n=lit;hush();tip=null;sel=i;
+  if(S.b[i]||S.v[i]&&(pen||S.v[i]!==n)){ping(300,0,.03,.06);paint();if(S.v[i]!==n)say('That square already has a number.',1600);return}
+  if(pen){mark();S.m[i]^=bit(n);ping(S.m[i]&bit(n)?620:430,0,.045,.06)}else{put(i,n);if(spent(n))lit=0}
+  store();paint();
+}
+function pick(i){wake();if(paused)return pause(false);if(won)return;if(lit)return drop(i);hush();if(tip&&tip.i!==i)tip=null;sel=sel===i&&!tip?-1:i;ping(360,0,.025,.04);paint()}
 function erase(){if(sel<0||S.b[sel])return;wake();mark();S.v[sel]=0;S.m[sel]=0;tip=null;ping(300,0,.06,.1,220);store();paint()}
 function undo(){const o=S.log.pop();if(!o||won)return;wake();S.v=[...o.v].map(Number);S.m=o.m;tip=null;hush();ping(440,0,.05,.12,330);store();paint()}
 // Writes every number that could still go in each empty square. A second tap, when they are all there, clears them.
@@ -83,13 +95,13 @@ function hint(){
   ping(660,0,.05,.15);store();paint();
 }
 function finish(){
-  won=true;sel=-1;tip=null;hush();const k=S.kind,t=Math.floor(S.t),old=save.best[k],clean=!S.help;save.done[k]=(save.done[k]||0)+1;if(clean&&(!old||t<old))save.best[k]=t;
+  won=true;sel=-1;lit=0;tip=null;hush();const k=S.kind,t=Math.floor(S.t),old=save.best[k],clean=!S.help;save.done[k]=(save.done[k]||0)+1;if(clean&&(!old||t<old))save.best[k]=t;
   [523,659,784,1047,1319].forEach((f,i)=>ping(f,.15+i*.09,.07,.4));if(!still)cell.forEach((b,i)=>b.animate([{transform:'none',backgroundColor:'#fff'},{transform:'scale(1.12)',backgroundColor:'#f6c445'},{transform:'none',backgroundColor:'#fff'}],{duration:420,delay:((i/9|0)+i%9)*38}));
   $('winT').textContent=`${KIND[k].name}${save.clock?', in '+time(t):''}${S.help?` with ${S.help} hint${S.help>1?'s':''}`:''}. ${clean&&save.clock?old&&t>=old?`Your best is ${time(old)}.`:old?'That’s your new best time!':'':''}`;
   $('bNext').textContent='Another '+KIND[k].name.toLowerCase();setTimeout(()=>{if(won)$('win').hidden=false},still?0:1100);
 }
 function fresh(kind){const p=make(kind);save.kind=kind;S={kind,b:p.b,sol:p.sol,v:[...p.b],m:Array(81).fill(0),t:0,bad:0,help:0,log:[]};open()}
-function open(){won=false;paused=false;sel=-1;pen=false;tip=null;last=0;for(const s of['win','menu','new'])$(s).hidden=true;hush();store();paint()}
+function open(){won=false;paused=false;sel=-1;lit=0;first=null;pen=false;tip=null;last=0;for(const s of['win','menu','new'])$(s).hidden=true;hush();store();paint()}
 function again(){S={...S,v:[...S.b],m:Array(81).fill(0),t:0,bad:0,help:0,log:[]};open()}
 function pause(on){if(won)return;paused=on;last=0;store();paint()}
 
@@ -101,7 +113,7 @@ document.addEventListener('visibilitychange',()=>{last=0;if(S)store()});addEvent
 /* ---------- buttons ---------- */
 board.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)pick(+b.dataset.i)});pad.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)tapKey(+b.dataset.n)});
 $('resume').onclick=()=>pause(false);$('bPause').onclick=()=>{wake();pause(!paused)};
-$('bUndo').onclick=undo;$('bErase').onclick=erase;$('bFill').onclick=fill;$('bHint').onclick=hint;$('bPen').onclick=()=>{wake();pen=!pen;ping(pen?620:430,0,.05,.06);paint()};
+$('bUndo').onclick=undo;$('bErase').onclick=erase;$('bFill').onclick=fill;$('bHint').onclick=hint;$('bPen').onclick=()=>{wake();pen=!pen;first=null;if(lit&&!pen&&spent(lit))lit=0;if(pen||lit)sel=-1;tip=null;ping(pen?620:430,0,.05,.06);paint();if(lit)tell();else if(pen)say('Notes on. Pick a number, then tap squares.',2600)};
 const shut=()=>{for(const s of sheets)$(s).hidden=true;if(!save.seen){save.seen=true;store()}};
 document.querySelectorAll('[data-shut]').forEach(b=>b.onclick=()=>{wake();shut()});for(const s of sheets)$(s).onclick=e=>{if(e.target===$(s))shut()};
 const ABOUT={easy:'Lots of numbers to start',medium:'A steady solve',hard:'You’ll want notes',expert:'Needs the clever tricks'};
@@ -113,8 +125,8 @@ const label=()=>{for(const[i,k,t]of[['tMarks','marks','Point out mistakes'],['tC
 $('bMenu').onclick=()=>{label();$('menu').hidden=false};for(const[i,k]of[['tMarks','marks'],['tClock','clock'],['tSound','sound']])$(i).onclick=()=>{save[k]=!save[k];store();label();wake();ping(660);paint()};
 $('bAgain').onclick=()=>{wake();again()};
 addEventListener('keydown',e=>{if(e.key==='Escape')return shut();if(busy()||won||e.metaKey||e.ctrlKey&&e.key!=='z')return;
-  if(/^[1-9]$/.test(e.key))press(+e.key);else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')erase();else if(e.key==='n')$('bPen').click();else if(e.key==='z')undo();
-  else{const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];if(!d||paused)return;e.preventDefault();sel=sel<0?40:Math.abs(d)===1?(sel/9|0)*9+(sel%9+d+9)%9:(sel+d+81)%81;tip=null;paint()}});
+  if(/^[1-9]$/.test(e.key))(lit=0,press(+e.key));else if(e.key==='Backspace'||e.key==='Delete'||e.key==='0')erase();else if(e.key==='n')$('bPen').click();else if(e.key==='z')undo();
+  else{const d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];if(!d||paused)return;e.preventDefault();lit=0;sel=sel<0?40:Math.abs(d)===1?(sel/9|0)*9+(sel%9+d+9)%9:(sel+d+81)%81;tip=null;paint()}});
 if(save.g&&save.g.v?.length===81){S=save.g;open()}else fresh(save.kind);if(!save.seen)$('help').hidden=false;
 if(location.hostname.endsWith('github.io')){navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{})}
 window.sudoku={get S(){return S},get won(){return won},get save(){return save}};

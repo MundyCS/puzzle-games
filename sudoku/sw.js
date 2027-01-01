@@ -1,5 +1,5 @@
 // Newest version when online, saved copy when offline.
-const C='sudoku-2',F=['./','manifest.json','engine.js','game.js','f6.woff2','f7.woff2','icon.png','icon-192.png','icon-512.png'];
+const C='sudoku-3',F=['./','manifest.json','engine.js','game.js','f6.woff2','f7.woff2','icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(registration.scope))return;

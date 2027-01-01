@@ -55,12 +55,13 @@ const slotX=i=>{const g=Math.min(18,(Math.min(W,560)-20-tw*S.cap)/(S.cap-1));ret
 const colX=i=>W/2-tw/2+(i-1)*(tw+Math.min(28,W*.06));
 
 /* ---------- drawing ---------- */
+const pace=()=>over===1?3:save.fast;                   // once the last crew is sent, the finish always runs at 3x
 const paint=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 function box(a,b,w,h,r,f){x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
 function shown(v){let n=v.n;for(const s of v.out)if(s<=T)n--;return n}
 function where(a){const d=(a.t2-a.t1)?(T<a.t1?(T-a.t0)*a.v:Math.max(0,a.len-(T-a.t1)*a.v)):0,back=T>=a.t1;let k=1;while(k<a.cum.length-1&&a.cum[k]<d)k++;const p=a.p[k-1],q=a.p[k],s=a.cum[k]-a.cum[k-1]||1,f=Math.min(1,Math.max(0,(d-a.cum[k-1])/s)),dx=q[0]-p[0],dy=q[1]-p[1],m=Math.hypot(dx,dy)||1,o=a.lane*z*(back?-1:1);
  return[p[0]+dx*f-dy/m*o,p[1]+dy*f+dx/m*o,Math.atan2(dy,dx)+(back?Math.PI:0)]}
-function frame(now){raf=0;const dt=Math.min(50,now-(last||now-16));last=now;let busy=ants.length>0;if(busy||V.some(v=>v&&v.out.some(s=>s>T)))T+=dt*save.fast;
+function frame(now){raf=0;const dt=Math.min(50,now-(last||now-16));last=now;let busy=ants.length>0;if(busy||V.some(v=>v&&v.out.some(s=>s>T)))T+=dt*pace();
  const ease=1-Math.exp(-dt/70),pulse=.5+.5*Math.sin(now/170);
  x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
  const e=z*.6,tx=bx-e,ty=by-e,w=z*L.w+e*2,h=z*L.h+e*2;     // enamel tray
@@ -105,7 +106,7 @@ function march(jobs){                              // turn the decided order int
 function say(t,ms=2600){const e=$('say');e.textContent=t;e.classList.add('show');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('show'),ms)}
 const hush=()=>$('say').classList.remove('show');
 function info(){const n=S.g.filter(Boolean).length;$('lv').textContent='Level '+L.n;$('sub').textContent=over?'Cleared':n+(n===1?' block':' blocks')+(L.hard?', tricky':'');
- $('bUndo').disabled=!hist.length||!!over;$('bSlot').disabled=S.extra||!!over;$('bHand').disabled=S.hand||!!over;$('bHint').disabled=!!over;$('bHint').classList.toggle('on',!!hint);$('bHand').classList.toggle('on',hand);$('bFast').textContent=save.fast+'x'}
+ $('bUndo').disabled=!hist.length||!!over;$('bSlot').disabled=S.extra||!!over;$('bHand').disabled=S.hand||!!over;$('bHint').disabled=!!over;$('bHint').classList.toggle('on',!!hint);$('bHand').classList.toggle('on',hand);$('bFast').textContent=pace()+'x'}
 function rebuild(){ants=[];took=[];puffs=[];V=Array(S.cap).fill(null);S.act.forEach((a,i)=>{V[i]={id:a.id,c:a.c,n:a.left,out:[],x:slotX(i),y:sy}})}
 function tap(col,row=0){const t=S.cols[col]?.[row];if(!t||over)return;const i=V.findIndex((v,k)=>!v&&k<S.cap);
  if(i<0||S.act.length>=S.cap){say(jammed(S)?(S.extra?'Every slot is taken. Undo a tap or two.':'Every slot is taken. Undo a tap or two, or add a slot.'):'One moment, a slot is about to open',1800);ping(220,0,.05,.12);return}
@@ -114,7 +115,7 @@ function tap(col,row=0){const t=S.cols[col]?.[row];if(!t||over)return;const i=V.
  march(jobs);hint=null;told=false;ping(523,0,.06,.1,'triangle',784);
  if(cleared(S)){over=1;if(!save.done.includes(L.n))save.done.push(L.n);hist=[];save.lv=L.n+1}
  store();info();paint();if(!over&&!jobs.length&&!jammed(S))say('Buried for now, so this crew will wait',2200)}
-function finish(){[523,659,784,1047,1319].forEach((f,k)=>ping(f,k*.09,.07,.35));$('winH').textContent=L.name;$('winT').textContent='All '+L.total+' blocks carried off. Level '+L.n+' is clean.';const n=L.n;setTimeout(()=>{if(L.n===n&&over)$('win').hidden=false},450)}
+function finish(){info();[523,659,784,1047,1319].forEach((f,k)=>ping(f,k*.09,.07,.35));$('winH').textContent=L.name;$('winT').textContent='All '+L.total+' blocks carried off. Level '+L.n+' is clean.';const n=L.n;setTimeout(()=>{if(L.n===n&&over)$('win').hidden=false},450)}
 function undo(){if(!hist.length||over)return;S=hist.pop().s;hint=null;hand=false;told=false;touched=true;spots={};fit();rebuild();hush();store();info();paint();ping(440,0,.05,.12,'triangle',330)}
 function addSlot(){if(S.extra||over)return;touched=true;hist.push({m:'+',s:copy(S)});S.cap++;S.extra=true;V.push(null);told=false;hint=null;fit();store();info();say('One more slot for this level')}
 function tip(){if(over)return;wake();hand=false;if(hint){const c=hint.col;hint=null;info();tap(c);return}
@@ -135,7 +136,7 @@ for(const s of['help','menu','gal'])$(s).onclick=e=>{if(e.target===$(s))shut()};
 addEventListener('keydown',e=>{if(e.key==='Escape')shut();else if(e.target===$('lvIn'))return;else if('123'.includes(e.key))tap(+e.key-1);else if(e.key==='z')undo()});
 $('bUndo').onclick=()=>{wake();undo()};$('bHint').onclick=tip;$('bSlot').onclick=()=>{wake();addSlot()};
 $('bHand').onclick=()=>{if(S.hand||over)return;hand=!hand;hint=null;info();paint();if(hand)say('Tap any crew you can see')};
-$('bFast').onclick=()=>{const f=[1,1.5,2,3];save.fast=f[(f.indexOf(save.fast)+1)%4];store();info()};
+$('bFast').onclick=()=>{if(over===1)return;const f=[1,1.5,2,3];save.fast=f[(f.indexOf(save.fast)+1)%4];store();info()};
 $('bNext').onclick=()=>{wake();start(L.n+1);store()};$('bHelp').onclick=()=>show('help');
 $('bAgain').onclick=()=>{shut();touched=true;start(L.n);store()};
 const label=()=>$('tSound').textContent='Sound: '+(save.sound?'on':'off');

@@ -54,23 +54,16 @@ function press(n){
   if(pen){if(S.v[sel])return say('Erase the number first to write notes there.',2200);mark();S.m[sel]^=bit(n);ping(S.m[sel]&bit(n)?620:430,0,.045,.06)}else put(sel,n);
   store();paint();
 }
-// Whatever is tapped first stays picked. Square first: numbers go in it. Number first: it is held, and goes in every square tapped.
-// A quick second tap on a number switches between numbers and notes and holds that number.
-let first=null;
+// Tap a number and it is held: it goes in every square tapped after that, as a note or a full number. Tap it again to let go.
+// The one exception: with Notes off and an empty square picked, the number just goes in that square.
+let first=null; // the last number tapped, so a double-tap never lets go of the number it picked up
 const tell=()=>say(`${pen?'Notes':'Numbers'}: tap every square that gets ${pen?'a small':'a'} ${lit}.`,2600);
 function tapKey(n){
-  if(won||paused)return;const now=performance.now(),f=first;tip=null;
-  if(f&&f.n===n&&f.sel===sel&&now-f.at<500){
-    first=null;S.v=f.v;S.m=f.m;S.bad=f.bad;S.log=f.log;pen=!pen;
-    const into=!f.held&&sel>=0&&!S.b[sel]&&!S.v[sel]&&!(pen&&S.m[sel]&bit(n))&&(pen||!spent(n));
-    if(into)press(n);else{wake();ping(pen?620:430,0,.05,.06)}
-    if(won)return;lit=pen||!spent(n)?n:0;if(!into)sel=-1;store();paint();if(lit)tell();else say('All nine are placed. Numbers on.',2200);return}
-  first={n,sel,at:now,held:lit,v:[...S.v],m:[...S.m],bad:S.bad,log:[...S.log]};
+  if(won||paused)return;const now=performance.now(),twice=first&&first.n===n&&now-first.at<500;first={n,at:now};tip=null;
   if(!pen&&spent(n))return;
-  if(sel>=0&&!lit)return press(n);
-  wake();hush();ping(lit===n?330:480,0,.045,.06);
-  if(lit===n){lit=0;sel=-1;first.sel=-1;paint();return}
-  lit=n;sel=-1;first.sel=-1;paint();tell();
+  if(!pen&&!lit&&sel>=0&&!S.b[sel]&&!S.v[sel])return press(n);
+  if(lit===n&&twice)return;
+  wake();hush();lit=lit===n?0:n;sel=-1;ping(lit?480:330,0,.045,.06);paint();if(lit)tell();
 }
 function drop(i){ // put the held number in square i, or take it out again
   const n=lit;hush();tip=null;sel=i;
@@ -78,7 +71,7 @@ function drop(i){ // put the held number in square i, or take it out again
   if(pen){mark();S.m[i]^=bit(n);ping(S.m[i]&bit(n)?620:430,0,.045,.06)}else{put(i,n);if(spent(n))lit=0}
   store();paint();
 }
-function pick(i){wake();if(paused)return pause(false);if(won)return;if(lit)return drop(i);hush();if(tip&&tip.i!==i)tip=null;sel=sel===i&&!tip?-1:i;ping(360,0,.025,.04);paint()}
+function pick(i){wake();if(paused)return pause(false);if(won)return;if(lit)return drop(i);hush();if(tip&&tip.i!==i)tip=null;sel=sel===i&&!tip?-1:i;ping(360,0,.025,.04);paint();if(pen&&sel>=0&&!S.v[i])say('Pick a number below first, then tap squares.',2200)}
 function erase(){if(sel<0||S.b[sel])return;wake();mark();S.v[sel]=0;S.m[sel]=0;tip=null;ping(300,0,.06,.1,220);store();paint()}
 function undo(){const o=S.log.pop();if(!o||won)return;wake();S.v=[...o.v].map(Number);S.m=o.m;tip=null;hush();ping(440,0,.05,.12,330);store();paint()}
 // Writes every number that could still go in each empty square. A second tap, when they are all there, clears them.

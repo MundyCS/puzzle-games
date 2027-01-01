@@ -241,14 +241,15 @@ function hit(px,py){ // first bolt under the finger; otherwise the nearest one c
 }
 function pads(){ // iPhones only give a tap you can feel on a real switch, so one covers the table while that is on
   const p=$('pads'),sw=hasSwitch&&S.feel,e=document.createElement(sw?'input':'div');if(sw){e.type='checkbox';e.setAttribute('switch','')}e.id='pad';e.tabIndex=-1;e.setAttribute('aria-hidden','true');
-  e.onpointerdown=v=>{if(!v.isPrimary||v.button>0)return;try{e.setPointerCapture(v.pointerId)}catch{}drag={x:v.clientX,y:v.clientY,x0:v.clientX,y0:v.clientY,t:performance.now(),on:false};spinV=0;face=null;if(v.pointerType!=='touch')v.preventDefault()};
-  e.onpointermove=v=>{if(!drag||!v.isPrimary)return;if(!drag.on&&Math.hypot(v.clientX-drag.x0,v.clientY-drag.y0)<9)return;
+  // the newest finger down drives the table, so a resting one never blocks it
+  e.onpointerdown=v=>{if(v.button>0)return;try{e.setPointerCapture(v.pointerId)}catch{}drag={id:v.pointerId,x:v.clientX,y:v.clientY,x0:v.clientX,y0:v.clientY,t:performance.now(),on:false};spinV=0;face=null;if(v.pointerType!=='touch')v.preventDefault()};
+  e.onpointermove=v=>{if(!drag||v.pointerId!==drag.id)return;if(!drag.on&&Math.hypot(v.clientX-drag.x0,v.clientY-drag.y0)<9)return;
     if(!drag.on){drag.on=true;drag.x=v.clientX;drag.y=v.clientY;document.body.classList.add('spin')}
     const dx=v.clientX-drag.x,dy=v.clientY-drag.y,k=3.6/Math.min(W,620),now=performance.now();yaw+=dx*k;spinV=spinV*.5+dx*k/Math.max(8,now-drag.t)*16.7*.5;drag.x=v.clientX;drag.y=v.clientY;drag.t=now;
     const o=tilt;tilt=Math.max(.2,Math.min(1.05,tilt+dy*.0035));if(o!==tilt)frameUp();
     if(!S.spun){S.spun=true;save();words()}kick()};
-  const end=ok=>{const d=drag;drag=null;document.body.classList.remove('spin');if(!d)return;if(d.on){if(performance.now()-d.t>90||still)spinV=0;spinV=Math.max(-.14,Math.min(.14,spinV));kick()}else if(ok){const i=hit(d.x0,d.y0);if(i>=0)tap(i);else if(pick>=0){pick=-1;words();kick()}}};
-  e.onpointerup=()=>end(true);e.onpointercancel=()=>end(false);p.replaceChildren(e);
+  const end=(ok,v)=>{const d=drag;if(d&&d.id!==v.pointerId)return;drag=null;document.body.classList.remove('spin');if(!d)return;if(d.on){if(performance.now()-d.t>90||still)spinV=0;spinV=Math.max(-.14,Math.min(.14,spinV));kick()}else if(ok){const i=hit(d.x0,d.y0);if(i>=0)tap(i);else if(pick>=0){pick=-1;words();kick()}}};
+  e.onpointerup=v=>end(true,v);e.onpointercancel=v=>end(false,v);p.replaceChildren(e);
 }
 document.addEventListener('touchmove',e=>{if(!e.target.closest?.('.sheet'))e.preventDefault()},{passive:false});
 function list(){ // the same bolts as plain buttons, for keyboards and screen readers
@@ -269,6 +270,10 @@ for(const id of['help','menu'])$(id).addEventListener('click',e=>{if(e.target===
 addEventListener('keydown',e=>{if(e.key==='Escape'){shut();pick=-1;hint=null;words();kick()}
   if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();undo()}
   if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target.tagName!=='INPUT'){e.preventDefault();face=null;spinV+=e.key==='ArrowLeft'?-.05:.05;kick()}});
+// Phones only click for the first finger down, so a thumb resting on the glass (or a touch the phone never ended) would leave every button dead. Click for the others here.
+let real=null,realAt=-1e9,ours=null,oursAt=-1e9;const btn=v=>v.target.closest?.('button,a');
+document.addEventListener('click',v=>{if(!v.isTrusted)return;const el=btn(v);if(!el)return;if(el===ours&&performance.now()-oursAt<400){ours=null;v.preventDefault();v.stopImmediatePropagation();return}real=el;realAt=performance.now()},true);
+document.addEventListener('pointerup',v=>{if(v.isPrimary||v.pointerType!=='touch')return;const el=btn(v);if(!el||el.disabled||!el.contains(document.elementFromPoint(v.clientX,v.clientY))||el===real&&performance.now()-realAt<50)return;ours=el;oursAt=performance.now();el.click()});
 for(const t of['gesturestart','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 addEventListener('pagehide',push);document.addEventListener('visibilitychange',()=>{if(document.hidden)push();else kick()});
 function start(kept){

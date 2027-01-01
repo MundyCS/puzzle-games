@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e7e3da"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="10,000"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>10,000</title>
+<meta name="description" content="The six-dice game of 10,000, for 1 to 6 people, each on their own phone.">
+<meta property="og:title" content="10,000"><meta property="og:description" content="Tap to join the game on your phone."><meta property="og:image" content="https://mundycs.github.io/puzzle-games/ten-thousand/icon-512.png">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" sizes="180x180" href="icon.png"><link rel="stylesheet" href="../cards/base.css">
+<link rel="stylesheet" href="../dice/dice.css">
+<style>
+body.ten-thousand{background:#e6cfae}#tray{--felt:#17513f;--felt2:#2c7a60;--d:min(72px,19vw);padding-top:12px;min-height:266px;display:flex;flex-direction:column}#fan{--d:78px}
+.pot{text-align:center;line-height:1.1}.pot span{display:block;font-size:15px;color:#d3e9df}.pot b{font:700 38px/1.1 Figtree,sans-serif}
+.dice{flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:22px min(26px,6vw);max-width:300px;margin:16px auto 4px}.die{transition:translate .15s}.die.sel{translate:0 -6px}.die.sel::before{content:"";position:absolute;inset:-5px;border-radius:26%;box-shadow:0 0 0 4px #ffd15c}
+.aside{display:flex;align-items:center;justify-content:center;gap:9px;--d:32px;margin-top:12px;font-size:15px;color:#d3e9df}.aside .die.dull{opacity:.75}
+#race{list-style:none;margin:0 auto;padding:0;width:100%;max-width:496px}#race li{display:grid;grid-template-columns:82px minmax(0,1fr) 58px;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:14px}#race li.on{background:#fff}#race span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}#race i{height:12px;border-radius:6px;background:#22282a24;overflow:hidden}#race i b{display:block;height:100%;background:var(--sun);border-radius:6px;transition:width .5s}#race em{font:700 17px Figtree,sans-serif;text-align:right}
+@media(max-height:740px){#tray{--d:54px;min-height:210px;padding-block:8px 12px;margin-top:2px}.pot b{font-size:30px}.dice{gap:12px 18px;max-width:230px}#race li{min-height:33px}#news{margin-top:5px}#acts{min-height:56px;padding-bottom:calc(6px + var(--sb))}#acts button{min-height:46px}#say{font-size:18px;padding-bottom:4px;min-height:28px}}
+</style></head><body>
+<div id="app"></div><div id="sheet" hidden></div><div id="net" role="status" hidden>Reconnecting</div>
+<script src="../cards/config.js"></script><script src="../cards/qrcode.js"></script><script src="../dice/table.js"></script><script src="engine.js"></script><script src="../cards/net.js"></script><script src="../dice/dice.js"></script><script src="game.js"></script><script src="../cards/shell.js"></script>
+</body></html>

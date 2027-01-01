@@ -1,4 +1,4 @@
-// Shared by Rummy and Euchre. Links the phones through one record per game: {n: version, s: the game as text, t: time}.
+// Shared by Rummy, Euchre and the dice games. Links the phones through one record per game: {n: version, s: the game as text, t: time}.
 // The database only takes version n+1, so when two phones move at once, the second one is turned down,
 // reads the new game and tries its move again. No phone is the host, so any of them can drop out.
 const Net={code:'',n:0,s:'',onGame(){},onLink(){},es:null,beat:0,queue:Promise.resolve()};

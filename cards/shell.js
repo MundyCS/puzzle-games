@@ -1,4 +1,4 @@
-// The parts Rummy and Euchre share: home, inviting, joining, sound, moves and computer players.
+// The parts Rummy, Euchre and the dice games share: home, inviting, joining, sound, moves and computer players.
 // Each game sets up `Game` (see rummy/game.js) and has its rules in engine.js.
 const $=s=>document.querySelector(s),app=$('#app'),sheetEl=$('#sheet'),KEY=Game.slug+'-1';
 let keep={name:'',sound:true,seats:{},last:'',sort:'suit'},G=null,me='',mode='home',sheet='',busy=false,err='',sure='',joinName='',link='',seenQ=-1,lastTurn='',turnAt=0,turnQ=-1,overT=0,lock=null,copied=false;
@@ -61,12 +61,12 @@ const who=id=>id===me?'You':esc(seat(G,id)?.name||'Someone'),myself=()=>seat(G,m
 const nameBox=v=>`<label for="name">Your name</label><input id="name" maxlength="12" autocomplete="given-name" autocapitalize="words" value="${esc(v)}">`;
 function home(){
   const on=!!DB,bk=on&&keep.last&&keep.seats[keep.last]&&Date.now()-keep.seats[keep.last].t<432e5;
-  return`<div class="view">${head(Game.title)}<div class="scroll"><div><div id="fan">${Game.fan.map((i,n)=>`<span style="transform:translateY(${Math.abs(n-2)**2*5}px) rotate(${(n-2)*9}deg)">${pc(i)}</span>`).join('')}</div>
+  return`<div class="view">${head(Game.title)}<div class="scroll"><div><div id="fan">${Game.hero?.()||Game.fan.map((i,n)=>`<span style="transform:translateY(${Math.abs(n-2)**2*5}px) rotate(${(n-2)*9}deg)">${pc(i)}</span>`).join('')}</div>
   <div class="panel">${nameBox(keep.name)}${bk?`<button class="big go" data-a="back">Back to game ${keep.last}</button>`:''}
   <button class="big ${bk?'':'go'}" data-a="create" ${on&&!busy?'':'disabled'}>Start a game</button>
   <div style="margin-top:20px"><label for="cd">Joining a friend? Type their code</label><div class="pair"><input id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.14em"><button class="big" data-a="find" ${on&&!busy?'':'disabled'}>Join</button></div></div>
   <p class="err" role="alert" style="margin:12px 0 0">${esc(err)}</p></div>
-  <button class="big" style="background:#fff" data-a="practice">Practice against the computer</button></div></div></div>`;
+  <button class="big" style="background:#fff" data-a="practice">${Game.solo?'Practice':'Practice against the computer'}</button></div></div></div>`;
 }
 function join(){
   const same=G.ps.find(p=>!p.bot&&p.name.toLowerCase()===joinName.trim().toLowerCase()),full=Game.full(G),here=G.ps.filter(p=>!p.bot);
@@ -87,7 +87,7 @@ const skipBtn=()=>G.phase==='play'&&G.turn!==me&&mode==='room'&&!seat(G,G.turn)?
 const two=(k,t,s)=>sure===k?s:t;
 const SHEETS={
   help:()=>`<h2>How to play</h2>${Game.help}<button class="big go" data-a="shut">Got it</button>`,
-  many:()=>`<h2>How many players?</h2><p>Counting you. The rest are the computer.</p><div class="nums">${[2,3,4,5,6].map(n=>`<button class="big" data-a="bots" data-v="${n}">${n}</button>`).join('')}</div>${Game.pick?.()||''}<button class="big" data-a="shut">Back</button>`,
+  many:()=>`${Game.solo?'<h2>Practice</h2><button class="big go" data-a="bots" data-v="1">Play on my own</button><p style="margin-top:20px">Or play the computer. How many players, counting you?</p>':'<h2>How many players?</h2><p>Counting you. The rest are the computer.</p>'}<div class="nums">${[2,3,4,5,6].map(n=>`<button class="big" data-a="bots" data-v="${n}">${n}</button>`).join('')}</div>${Game.pick?.()||''}<button class="big" data-a="shut">Back</button>`,
   scores:()=>`${Game.scores()}${G.phase==='over'?`<button class="big go" data-a="start">${Game.again()}</button>${mode==='room'?'<button class="big" data-a="lobby">Change players or rules</button>':'<button class="big" data-a="quit">Finish</button>'}`:''}<button class="big" data-a="shut">Look at the table</button>`,
   menu:()=>{const o=G.ps.filter(p=>p.id!==me&&!p.bot);return`<h2>${crumb()}</h2>${mode==='room'&&G.phase!=='lobby'?qr()+send():''}
   ${mode==='room'&&o.length?`<ul class="who" style="margin-top:8px">${o.map(p=>`<li><b>${esc(p.name)}</b><button data-a="kick" data-v="${p.id}">${two(p.id,'Remove','Tap again to remove')}</button></li>`).join('')}</ul>`:''}

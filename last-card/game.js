@@ -25,10 +25,13 @@ const head=(t,s='')=>`<header><a class="sq" href="${HUB}" aria-label="All games"
 
 /* ---------- sound ---------- */
 let ac,out,hiss,tapped=0;
-const hear=()=>{tapped=Date.now();if(keep.sound)try{
+// iPhones in silent mode mute game sound unless the page asks to be treated like a music or video app
+const loud=on=>{try{if(navigator.audioSession)navigator.audioSession.type=on?'playback':'auto'}catch{}};
+const hear=()=>{tapped=Date.now();loud(keep.sound);if(keep.sound)try{
+  if(ac?.state==='closed')ac=null;
   if(!ac){ac=new(window.AudioContext||window.webkitAudioContext);out=ac.createDynamicsCompressor();out.connect(ac.destination);
     hiss=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(ac.state!=='running')ac.resume()}catch{}}; // iPhones also stop sound after a call or a locked screen
+  if(ac.state!=='running'){const a=ac;a.resume().catch(()=>{});setTimeout(()=>{if(ac===a&&a.state!=='running'&&!document.hidden){ac=null;a.close().catch(()=>{})}},700)}}catch{}}; // stuck: the next tap starts fresh. // iPhones also stop sound after a call or a locked screen
 const canHear=()=>ac&&keep.sound&&(ac.state==='running'||Date.now()-tapped<800); // don't pile sounds up while the phone has audio paused
 function env(n,t,v,d){const g=ac.createGain();g.gain.setValueAtTime(.0005,t);g.gain.exponentialRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+d);n.connect(g).connect(out);return g}
 function ping(f,at=0,v=.12,d=.18,to=0,type='triangle'){if(!canHear())return;const t=ac.currentTime+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);env(o,t,v,d);o.start(t);o.stop(t+d+.02)}

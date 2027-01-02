@@ -1,6 +1,6 @@
 // Marble Match rules and tracks. No drawing here, so test.js can play it without a screen.
 const MM = (() => {
-const W = 360, H = 540, D = 27, TOUCH = .6;
+const W = 360, H = 540, D = 27, TOUCH = .6, PACE = 1.1, SHOW = .32; // SHOW: share of the track the line keeps filled while more marbles are waiting off the board
 
 // ---- Tracks. Each gives a line of points and where the launcher sits. ----
 function rounded(pts, r) {
@@ -25,7 +25,7 @@ const TRACKS = [
   { name: 'Spiral', at: [180, 270], flip: 'hv', pts: () => spiral(2.1, 160, 74, 244, 112, 0, [[-24, 26]]) },
   { name: 'Two shores', at: [180, 270], flip: 'hv', pts: () => rounded([[-24, 36], [328, 36], [328, 104], [32, 104], [32, 436], [328, 436], [328, 504], [60, 504]], 34) },
   { name: 'Courtyard', at: [180, 262], flip: 'hv', pts: () => rounded([[-24, 30], [332, 30], [332, 510], [28, 510], [28, 84], [278, 84], [278, 456], [82, 456], [82, 168]], 44) },
-  { name: 'Organ pipes', ease: .85, at: [180, 456], flip: 'h', pts: () => rounded([[36, -24], [36, 346], [108, 346], [108, 36], [180, 36], [180, 346], [252, 346], [252, 36], [324, 36], [324, 330]], 36) },
+  { name: 'Organ pipes', at: [180, 290], flip: 'hv', pts: () => rounded([[36, -24], [36, 504], [104, 504], [104, 50], [256, 50], [256, 504], [324, 504], [324, 90]], 34) },
   { name: 'Horseshoe', at: [180, 236], flip: 'hv', pts: () => rounded([[30, -24], [30, 508], [330, 508], [330, 36], [88, 36], [88, 446], [272, 446], [272, 120]], 46) },
   { name: 'Ripple', at: [180, 270], flip: 'hv', pts: () => spiral(2.05, 152, 76, 232, 112, .05, [[-24, 24]]) },
 ];
@@ -49,7 +49,7 @@ const DIFF = {
 function level(lv, diff) {
   const d = DIFF[diff], c = Math.min(lv, 40), i = (lv - 1) % TRACKS.length, lap = Math.floor((lv - 1) / TRACKS.length);
   const f = TRACKS[i].flip, fx = lap % 2 === 1, fy = f === 'hv' && (lap >> 1) % 2 === 1, t = track(i, fx, fy);
-  return { lv, diff, track: t, colors: d.col(lv), n: Math.round(d.n(c)), v: d.v(c) * t.L / 1900 * (TRACKS[i].ease || 1), run: d.run, power: d.power, brake: d.brake };
+  return { lv, diff, track: t, colors: d.col(lv), n: Math.round(d.n(c) ), v: d.v(c) * PACE * t.L / 1900, run: d.run, power: d.power, brake: d.brake };
 }
 
 // ---- One game ----
@@ -114,16 +114,17 @@ class Game {
     if (this.back > 0) {
       this.back -= dt; const go = 160 * dt;
       for (let k = 0; k < seg.length - 1; k++) { const f = seg[k], m = b[f]; let room;
-        // the back piece stays in view: marbles already on the board never leave it, and the line never shrinks below a fifth of the track
-        if (!k) room = m.s > 0 ? m.s - 20 : b[seg[1] - 1].s - L * .2; else room = m.s - b[f - 1].s - this.sp(b[f - 1], m);
+        // the back piece stays in view: marbles already on the board never leave it, and the line never shrinks below SHOW
+        if (!k) room = m.s > 0 ? m.s - 20 : b[seg[1] - 1].s - L * SHOW; else room = m.s - b[f - 1].s - this.sp(b[f - 1], m);
         const d = Math.max(0, Math.min(go, room)); for (let i = f; i < seg[k + 1]; i++) b[i].s -= d;
         if (k && d > 0 && d >= room - .01 && m.c === b[f - 1].c) { m.hitk = (m.k || 0) + 1; ready.push(m); this.ev.push({ k: 'clack' }); } }
     }
     else {
       if (b.length) {
         const head = b[seg[1] - 1].s; let v = this.cfg.v;
-        if (this.intro) { const goal = L * .28; v = Math.max(60, Math.min(520, (goal - head) * 3)); if (head > goal - 12) this.intro = false; }
-        else { if (this.slow > 0) v *= .35; if (head > L * .78) v *= this.cfg.brake; }
+        if (this.intro) { const goal = L * SHOW; v = Math.max(60, Math.min(520, (goal - head) * 3)); if (head > goal - 12) this.intro = false; }
+        else { if (this.slow > 0) v *= .35; if (head > L * .78) v *= this.cfg.brake;
+          if (b[0].s < 0 && head < L * SHOW) v += Math.min(260, (L * SHOW - head) * 2.2); } // roll waiting marbles in quickly
         if (this.recoil > 0) { this.recoil -= dt; v = -70; }
         for (let i = 0; i < seg[1]; i++) b[i].s += v * dt;
       }

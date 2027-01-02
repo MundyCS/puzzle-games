@@ -1,5 +1,5 @@
 {
-const $ = i => document.getElementById(i), { W, H, D } = MM, R = D / 2, VERSION = 2;
+const $ = i => document.getElementById(i), { W, H, D } = MM, R = D / 2, VERSION = 3;
 const cv = $('cv'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COLORS = [ // deep, body, glow, ribbon
   ['#7d1410', '#d8392c', '#ff8d78', '#ffe3d6'], ['#0f3a7c', '#2472cf', '#7fc0ff', '#e2f2ff'], ['#9a6400', '#f2b21c', '#ffe382', '#fffbe6'],

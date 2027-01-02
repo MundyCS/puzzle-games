@@ -2,15 +2,17 @@
 {
 const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const LIST=[['dahlias','Dahlias',72,1004],['houses','Painted row',88,1115],['reef','Coral reef',80,1182],['library','Reading nook',110,734],['koi','Koi pond',68,1117],['lighthouse','Last light',64,578],['balloons','Morning flight',56,610],['rose','Rose window',35,513]];
-const KEY='color-room-1';let save={p:{},sound:true,mark:true,seen:false},pics={},own=[];
+const KEY='color-room-1';let save={p:{},d:{},h:{},sound:true,mark:true,seen:false},pics={},own=[];
 
 /* ---------- saving: this browser, plus the Claude account copy when there is one ---------- */
 let cloud=null,saveT=0,cloudT=0;
 const okP=p=>p&&typeof p.f==='string'&&/^[0-9a-f]*$/.test(p.f)&&Number.isFinite(p.t)&&Number.isInteger(p.n);
-const take=s=>{if(!s||typeof s.p!=='object'||!s.p)return[];const ch=[];for(const k in s.p)if(okP(s.p[k])&&(!save.p[k]||s.p[k].t>save.p[k].t)){save.p[k]=s.p[k];ch.push(k)}return ch};
-try{const s=JSON.parse(localStorage.getItem(KEY));take(s);if(s)for(const k of['sound','mark','seen'])if(typeof s[k]==='boolean')save[k]=s[k]}catch{}
+const take=s=>{if(!s||typeof s.p!=='object'||!s.p)return[];const ch=[];for(const k in s.p)if(okP(s.p[k])&&(!save.p[k]||s.p[k].t>save.p[k].t)){save.p[k]=s.p[k];ch.push(k)}for(const k in s.d||{})if(Number.isFinite(s.d[k])&&!(save.d[k]>s.d[k]))save.d[k]=s.d[k];return ch};
+// d: when a picture was last finished, kept even if it is started over. h: photos taken off the main list, still in History
+const isDone=(id,n)=>{const p=save.p[id];if(p&&p.n>=n&&!save.d[id])save.d[id]=p.t;return!!save.d[id]};
+try{const s=JSON.parse(localStorage.getItem(KEY));take(s);if(s)for(const k of['sound','mark','seen'])if(typeof s[k]==='boolean')save[k]=s[k];if(s?.h)for(const k in s.h)if(s.h[k]===true)save.h[k]=true}catch{}
 function flush(){clearTimeout(saveT);saveT=0;if(P)pack();try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}
- if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>{const p={};for(const k in save.p)if(k[0]!=='@')p[k]=save.p[k];cloud.set({json:JSON.stringify({p})}).catch(()=>{})},1500)}}
+ if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>{const p={};const d={};for(const k in save.p)if(k[0]!=='@')p[k]=save.p[k];for(const k in save.d)if(k[0]!=='@')d[k]=save.d[k];cloud.set({json:JSON.stringify({p,d})}).catch(()=>{})},1500)}}
 const store=()=>{saveT||=setTimeout(flush,400)};addEventListener('pagehide',()=>saveT&&flush());document.addEventListener('visibilitychange',()=>document.hidden&&saveT&&flush());
 function pack(){let f='';for(let i=0;i<P.n;i+=4){let v=0;for(let b=0;b<4;b++)if(P.on[i+b])v|=1<<b;f+=v.toString(16)}const o=save.p[P.id];if(!o||o.f!==f)save.p[P.id]={f,n:P.count,t:Date.now()}}
 (async()=>{try{const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');if(!db||!user)return;
@@ -38,25 +40,41 @@ function whole(g,q,on,s){g.setTransform(s,0,0,s,0,0);g.fillStyle='#fff';g.fillRe
 const pct=(n,t)=>n>=t?'Finished':n?Math.max(1,Math.floor(n/t*100))+'% done':'';
 function card(id,name,cols,areas,mine){const w=document.createElement('div');w.className='wrap';w.id='c-'+id;w.innerHTML='<button class="pic"><canvas width="400" height="500"></canvas><b></b><span></span><div class="bar"><i></i></div></button>'+(mine?'<button class="del"><svg viewBox="0 0 32 32"><path d="M8 8l16 16M24 8L8 24"/></svg></button>':'');
  w.querySelector('b').textContent=name;w.dataset.t=cols+' colors, '+areas.toLocaleString()+' areas';w.dataset.n=areas;w.querySelector('.pic').onclick=()=>{wake();open(id)};
- if(mine){const d=w.querySelector('.del');d.setAttribute('aria-label','Delete '+name);d.onclick=()=>ask('Delete this picture?','The picture and your coloring on it will be gone.','Delete it',async()=>{try{await idb('readwrite',s=>s.delete(id))}catch{}delete save.p[id];delete pics[id];own=own.filter(o=>o.id!==id);flush();w.remove()})}
+ if(mine){const d=w.querySelector('.del');d.setAttribute('aria-label','Take '+name+' off this list');d.onclick=()=>ask('Take this picture off the list?','It stays in History, with your coloring on it.','Take it off',()=>{save.h[id]=true;flush();w.remove()})}
  stat(w,id);return w}
 function stat(w,id){const n=save.p[id]?.n||0,t=+w.dataset.n,s=pct(n,t);w.querySelector('span').textContent=s?s+', '+w.dataset.t.split(',')[0]:w.dataset.t;w.querySelector('.bar').style.visibility=n?'':'hidden';w.querySelector('.bar i').style.width=Math.min(100,n/t*100)+'%'}
-async function thumb(id){const w=$('c-'+id);if(!w)return;stat(w,id);try{const q=await load(id),c=w.querySelector('canvas'),g=c.getContext('2d'),t=document.createElement('canvas'),s=Math.max(400/q.w,500/q.h);t.width=Math.ceil(q.w*s);t.height=Math.ceil(q.h*s);whole(t.getContext('2d'),q,filled(q)[0],s);g.fillStyle='#fff';g.fillRect(0,0,400,500);g.drawImage(t,(400-t.width)/2,(500-t.height)/2)}catch{w.querySelector('span').textContent="Couldn't load. Tap to try again."}}
+async function thumb(id){const w=$('c-'+id);if(!w)return;stat(w,id);try{const q=await load(id);paint(w,q,filled(q)[0])}catch{w.querySelector('span').textContent="Couldn't load. Tap to try again."}}
+function paint(w,q,on){const c=w.querySelector('canvas'),g=c.getContext('2d'),t=document.createElement('canvas'),s=Math.max(400/q.w,500/q.h);t.width=Math.ceil(q.w*s);t.height=Math.ceil(q.h*s);whole(t.getContext('2d'),q,on,s);g.fillStyle='#fff';g.fillRect(0,0,400,500);g.drawImage(t,(400-t.width)/2,(500-t.height)/2)}
+
+/* ---------- history: every photo added, and every picture finished ---------- */
+let inHist=false,histRun=0;const day=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),born=id=>parseInt(id.slice(1),36)||0;
+async function history(){const run=++histRun,G=$('hCards');
+ const L=[...own.map(o=>({...o,mine:true,t:isDone(o.id,o.n)?save.d[o.id]:born(o.id)})),...LIST.filter(l=>isDone(l[0],l[3])).map(l=>({id:l[0],name:l[1],c:l[2],n:l[3],t:save.d[l[0]]}))].sort((a,b)=>b.t-a.t);
+ $('hNone').hidden=L.length>0;
+ const W=L.map(o=>{const w=card(o.id,o.name,o.c,o.n,o.mine),n=save.p[o.id]?.n||0,done=save.d[o.id];w.id='h-'+o.id;w.querySelector('span').textContent=done?'Finished '+day(done)+(n<o.n?', started over':''):'Added '+day(o.t)+(n?', '+pct(n,o.n):'');
+  if(o.mine){const d=w.querySelector('.del');d.setAttribute('aria-label','Delete '+o.name+' for good');d.onclick=()=>ask('Delete this picture for good?','The picture and your coloring on it will be gone.','Delete it',async()=>{try{await idb('readwrite',s=>s.delete(o.id))}catch{return say2()}for(const k of['p','d','h'])delete save[k][o.id];delete pics[o.id];own=own.filter(v=>v.id!==o.id);flush();$('c-'+o.id)?.remove();history()})}
+  return w});G.replaceChildren(...W);
+ for(let i=0;i<L.length;i++){if(run!==histRun)return;try{const q=await load(L[i].id);paint(W[i],q,save.d[q.id]?new Uint8Array(q.n+4).fill(1):filled(q)[0])}catch{W[i].querySelector('span').textContent="Couldn't load. Tap to try again."}await new Promise(r=>setTimeout(r,20))}}
+const say2=()=>ask("Couldn't delete it",'Please try again.','Okay',()=>{});
+function showHist(v){inHist=v;histRun++;$('hist').hidden=!v;$('home').hidden=v;if(v){$('hist').scrollTop=0;history()}}
+$('bHist').onclick=()=>showHist(true);$('bHBack').onclick=()=>showHist(false);
+// coloring a picture again brings it back to the main list
+function relist(id){const o=own.find(v=>v.id===id);if(!o||!save.h[id])return;delete save.h[id];store();if(!$('c-'+id))$('bNew').before(card(id,o.name,o.c,o.n,true))}
 async function gallery(){const G=$('cards');LIST.forEach(l=>G.append(card(...l)));
  const n=document.createElement('button');n.className='new';n.id='bNew';n.innerHTML='<svg viewBox="0 0 32 32"><path d="M4 10h6l3-4h6l3 4h6v16H4z"/><circle cx="16" cy="17.500" r="5"/></svg>Color one of your photos';n.onclick=()=>{$('file').value='';$('file').click()};G.append(n);
  try{own=(await idb('readonly',s=>s.getAll())).map(d=>({id:d.id,name:d.name,c:d.pal.length,n:d.r.length}))}catch{}
- own.forEach(o=>n.before(card(o.id,o.name,o.c,o.n,true)));
+ own.filter(o=>!save.h[o.id]).forEach(o=>n.before(card(o.id,o.name,o.c,o.n,true)));
  for(const id of[...LIST.map(l=>l[0]),...own.map(o=>o.id)]){await thumb(id);await new Promise(r=>setTimeout(r,20))}}
 
 /* ---------- playing ---------- */
 let P=null,sel=0,W=0,H=0,dpr=1,V={k:1,x:0,y:0},fitK=1,maxK=9,buf=document.createElement('canvas'),bg=buf.getContext('2d'),BV=null,base=document.createElement('canvas'),bs=1,anims=[],ring=null,fly=null,raf=0,sharpAt=0,cost=0,moving=false,replay=null,hatch;
-async function open(id){let q;try{q=await load(id)}catch{const w=$('c-'+id);if(w)w.querySelector('span').textContent="Couldn't load. Check your connection.";return}
+async function open(id){let q;try{q=await load(id)}catch{const w=$((inHist?'h-':'c-')+id);if(w)w.querySelector('span').textContent="Couldn't load. Check your connection.";return}
  const[on,count]=filled(q);P=Object.assign(q,{on,count,got:q.pal.map(()=>0)});q.R.forEach((r,i)=>{if(on[i])P.got[r.c]++;r.a=0});
- $('home').hidden=true;$('play').hidden=false;$('win').hidden=true;$('ttl').textContent=q.name;anims=[];ring=fly=replay=null;V.k=0;
+ if(count<q.n)relist(id);else isDone(id,q.n);histRun++;$('home').hidden=$('hist').hidden=true;$('play').hidden=false;$('win').hidden=true;$('ttl').textContent=q.name;anims=[];ring=fly=replay=null;V.k=0;
  bs=1500/Math.max(q.w,q.h);base.width=Math.ceil(q.w*bs);base.height=Math.ceil(q.h*bs);whole(base.getContext('2d'),q,on,bs);
  sel=q.pal.findIndex((_,i)=>P.got[i]<q.tot[i]);if(sel<0)sel=0;palette();progress();size();
  if(P.count>=P.n)finish(true);else if(!save.seen){save.seen=true;store();say('Pick a color, then tap its numbers. Pinch to zoom in.',4200)}}
-function home(){if(!P)return;if(replay)P.on.fill(1,0,P.n);flush();const id=P.id;P=null;replay=null;letGo();$('play').hidden=true;$('win').hidden=true;$('home').hidden=false;thumb(id)}
+function home(){if(!P)return;if(replay)P.on.fill(1,0,P.n);flush();const id=P.id;P=null;replay=null;letGo();$('play').hidden=true;$('win').hidden=true;$(inHist?'hist':'home').hidden=false;thumb(id);if(inHist)history()}
 function size(){if(!P)return;const b=$('stage').getBoundingClientRect();if(!b.width)return;W=b.width;H=b.height;dpr=Math.min(2.5,devicePixelRatio||1);for(const c of[cv,buf]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  const was=V.k/fitK,cx=(W/2-V.x)/V.k,cy=(H/2-V.y)/V.k;fitK=Math.min((W-20)/P.w,(H-20)/P.h);maxK=Math.max(fitK*5,Math.min(fitK*30,13/P.min));
  if(!V.k||was<1.02){V={k:fitK,x:(W-P.w*fitK)/2,y:(H-P.h*fitK)/2}}else{V.k=Math.min(maxK,was*fitK);V.x=W/2-cx*V.k;V.y=H/2-cy*V.k}
@@ -99,8 +117,8 @@ function tap(X,Y){if(replay||P.count>=P.n)return;const i=find(X,Y);let hit=i>=0&
 function fill(i,u,v){const r=P.R[i];P.on[i]=1;P.count++;P.got[r.c]++;const R=Math.max(...[[0,1],[2,1],[0,3],[2,3]].map(c=>Math.hypot(r.b[c[0]]-u,r.b[c[1]]-v)));
  if(calm){put(bg,dpr*BV.k,dpr*BV.x,dpr*BV.y,i);put(base.getContext('2d'),bs,0,0,i)}else{r.a=1;anims.push({i,x:u,y:v,R,t:performance.now(),d:Math.min(420,200+R*V.k*.5)})}
  const left=P.tot[r.c]-P.got[r.c];ping(440*2**([0,2,4,7,9][P.got[r.c]%5]/12)*(left?1:1));navigator.vibrate?.(8);store();progress();inkSet(r.c);
- if(P.count>=P.n){flush();setTimeout(()=>P&&finish(),600)}else if(!left){[659,784,1047].forEach((f,n)=>ping(f,.08+n*.08,.05,.3));doneColor(r.c)}draw()}
-function finish(quiet){if(!quiet){[523,659,784,1047,1319].forEach((f,n)=>ping(f,n*.11,.06,.6))}$('winT').textContent=P.n.toLocaleString()+' areas in '+P.pal.length+' colors.';$('win').hidden=false;$('tray').style.visibility='hidden';go(whole0(),900)}
+ if(P.count>=P.n){save.d[P.id]=Date.now();flush();setTimeout(()=>P&&finish(),600)}else if(!left){[659,784,1047].forEach((f,n)=>ping(f,.08+n*.08,.05,.3));doneColor(r.c)}draw()}
+function finish(quiet){if(!quiet){[523,659,784,1047,1319].forEach((f,n)=>ping(f,n*.11,.06,.6))}$('winT').textContent=P.n.toLocaleString()+' areas in '+P.pal.length+' colors. Saved in History.';$('win').hidden=false;$('tray').style.visibility='hidden';go(whole0(),900)}
 function progress(){const q=P.pal.filter((_,i)=>P.got[i]<P.tot[i]).length;$('sub').textContent=P.count>=P.n?'Finished':Math.floor(P.count/P.n*100)+'% done, '+q+(q===1?' color left':' colors left')}
 let sayT;function say(t,ms=1800){$('say').textContent=t;$('say').classList.add('show');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('show'),ms)}
 
@@ -114,16 +132,16 @@ function doneColor(i){let n=-1;for(let d=1;d<P.pal.length&&n<0;d++){const j=(i+d
 $('all').onclick=()=>{const l=P.pal.filter((_,i)=>P.got[i]<P.tot[i]).length;$('colT').textContent=l+' of '+P.pal.length+' colors left. Finished ones are faded.';$('grid').replaceChildren(...P.pal.map((_,i)=>{const b=dot(i);if(P.got[i]>=P.tot[i]){b.classList.add('off');b.disabled=true}else b.onclick=()=>{$('colors').hidden=true;choose(i)};return b}));$('colors').hidden=false};
 
 /* ---------- buttons ---------- */
-$('bBack').onclick=home;$('bMore').onclick=home;$('fit').onclick=()=>go(whole0());
+$('bBack').onclick=home;$('bMore').onclick=()=>{home();showHist(false)};$('fit').onclick=()=>go(whole0());
 $('bHint').onclick=()=>{wake();if(P.count>=P.n||replay)return;if(P.got[sel]>=P.tot[sel])return;const u=(W/2-V.x)/V.k,v=(H/2-V.y)/V.k;let b=-1,m=1e9;P.R.forEach((r,i)=>{if(r.c!==sel||P.on[i])return;const d=Math.hypot(r.x-u,r.y-v)+(ring?.i===i?1e6:0);if(d<m){m=d;b=i}});if(b<0)return;
  const r=P.R[b],k=Math.max(Math.min(V.k,34/r.r),Math.min(maxK,Math.max(fitK*1.6,17/r.r)));go({k,x:W/2-r.x*k,y:H/2-r.y*k},700);ring={i:b,t:performance.now()+(calm?0:500)};draw()};
 const opts=()=>{$('tMark').textContent='Mark matching areas: '+(save.mark?'on':'off');$('tSound').textContent='Sound: '+(save.sound?'on':'off')};
 $('bMenu').onclick=()=>{opts();$('menu').hidden=false};$('tMark').onclick=()=>{save.mark=!save.mark;opts();store();sharp();draw()};$('tSound').onclick=()=>{save.sound=!save.sound;opts();store();wake();ping(660)};
-$('bAgain').onclick=()=>{$('menu').hidden=true;ask('Start this picture over?','All the coloring on it will be cleared.','Clear it',()=>{const id=P.id;P.on.fill(0);P.count=0;save.p[id]=null;pack();flush();open(id)})};
+$('bAgain').onclick=()=>{$('menu').hidden=true;ask('Start this picture over?',P.count>=P.n||save.d[P.id]?'The coloring will be cleared. The finished picture stays in History.':'All the coloring on it will be cleared.','Clear it',()=>{const id=P.id;P.on.fill(0);P.count=0;save.p[id]=null;pack();flush();open(id)})};
 $('bReplay').onclick=()=>{$('win').hidden=true;fly=null;V=whole0();P.on.fill(0);const o=P.R.map((r,i)=>i).sort((a,b)=>P.R[a].c-P.R[b].c||a-b);replay={o,i:0,t:performance.now(),d:calm?1:7000};sharp();draw()};
 let yes=null;function ask(h,t,y,f){$('askH').textContent=h;$('askT').textContent=t;$('askY').textContent=y;yes=f;$('ask').hidden=false}$('askY').onclick=()=>{$('ask').hidden=true;yes?.()};$('askN').onclick=()=>$('ask').hidden=true;
 document.querySelectorAll('[data-shut]').forEach(b=>b.onclick=()=>b.closest('.sheet').hidden=true);
-addEventListener('keydown',e=>{if(e.key==='Escape'){const s=[...document.querySelectorAll('.sheet:not([hidden])')].filter(s=>s.id!=='win'&&$('busy').hidden).pop();if(s)s.hidden=true;else if(P)home()}if(!P||e.target.tagName==='INPUT')return;if(e.key==='+'||e.key==='=')zoom(W/2,H/2,1.4);if(e.key==='-')zoom(W/2,H/2,1/1.4)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){const s=[...document.querySelectorAll('.sheet:not([hidden])')].filter(s=>s.id!=='win'&&$('busy').hidden).pop();if(s)s.hidden=true;else if(P)home();else if(inHist)showHist(false)}if(!P||e.target.tagName==='INPUT')return;if(e.key==='+'||e.key==='=')zoom(W/2,H/2,1.4);if(e.key==='-')zoom(W/2,H/2,1/1.4)});
 
 /* ---------- touch ---------- */
 const pts=new Map();let press=null,pinch=null,settle;
@@ -166,7 +184,7 @@ $('bMake').onclick=async()=>{$('opts').hidden=true;$('busy').hidden=false;const 
  try{const d=await photoToPicture(photo,want,det,(p,t)=>{bar.style.width=p+'%';$('busyT').textContent=t});d.id='@'+Date.now().toString(36);d.name='Photo, '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
   let kept=true;try{await idb('readwrite',s=>s.put(d))}catch{kept=false}
   if(!kept){$('opts').hidden=false;$('busy').hidden=true;$('make').hidden=true;return ask("Couldn't save the picture",'This browser has no room or is in private mode.','Okay',()=>{})}
-  own.push({id:d.id});$('bNew').before(card(d.id,d.name,d.pal.length,d.r.length,true));$('make').hidden=true;await open(d.id)}
+  own.push({id:d.id,name:d.name,c:d.pal.length,n:d.r.length});inHist=false;$('bNew').before(card(d.id,d.name,d.pal.length,d.r.length,true));$('make').hidden=true;await open(d.id)}
  catch(e){console.error(e);$('make').hidden=true;ask("That photo didn't work",'Something went wrong while drawing it. Try another photo.','Choose another',()=>$('file').click())}};
 
 document.querySelectorAll('.hub,.hub2').forEach(a=>{if(location.hostname.endsWith('github.io'))a.href='../';else a.target='_blank';a.addEventListener('click',flush)});

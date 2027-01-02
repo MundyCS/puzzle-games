@@ -122,7 +122,8 @@ function table(){
   else if(!turn)say=who(G.turn)+'’s turn';
   else if(G.drawn!==null)say=`You drew ${a_(called(G.drawn))}. Play it?`;
   else if(G.pend)say=can.size?`Stack another, or draw ${G.pend}`:`Tap the deck to draw ${G.pend}`;
-  else say=can.size?'Your turn':'Nothing fits. Tap the deck to draw.';
+  else say=can.size?'':'Nothing fits. Tap the deck to draw.';
+  if(turn&&!wait)say=`<strong>Your turn!</strong>${say?`<span>${say}</span>`:''}`;
   const B=[];
   if(!wait&&G.phase==='play'){
     if(G.risk&&G.risk!==me)B.push(`<button class="go" data-a="catch" data-v="${G.risk}">Catch ${who(G.risk)}!</button>`);
@@ -136,7 +137,7 @@ function table(){
   <div id="mid"><div id="piles"><button id="deck" class="${turn&&!can.size&&G.drawn===null?'on':''}" data-a="draw" aria-label="Draw a card"><span class="card back">${four}<strong>Draw${G.pend?' '+G.pend:''}</strong></span></button>
   <div id="pile" aria-label="Top card: ${called(top)}">${G.pile.slice(-3).map((i,n,a)=>card(i,'span',`style="transform:rotate(${n===a.length-1?0:(i*7%17)-8}deg)"`)).join('')}</div></div>
   <div id="color">${shape(G.col,'s',`var(--${G.col})`)}${Cap(NAMES[G.col])}${ps.length>2?icon(G.dir>0?'right':'left'):''}</div><p id="news" aria-live="polite">${news()}</p></div>
-  <div id="say">${say}</div><div id="acts">${B.join('')}</div>
+  <div id="say" class="${turn&&!wait?'mine':''}"><div>${say}</div></div><div id="acts">${B.join('')}</div>
   <div id="hand" style="--w:${cw}px;--gap:${gap}px" class="${gap<-cw*.2||rows>1?'tight':''}">${H.map(r=>`<div class="row">${r.map(i=>card(i,'button',`data-a="play" data-v="${i}" aria-label="${called(i)}"`,turn?can.has(i)?'yes':'no':'')).join('')}</div>`).join('')}</div></div>`;
 }
 const Cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -160,13 +161,17 @@ function paint(){
   const sc=$('.scroll')?.scrollTop,hs=$('#hand')?.scrollTop,typed=$('#cd')?.value;
   const seated=G&&myself(),scr=mode==='home'?'home':!seated?'join':G.phase==='lobby'?'lobby':'table';
   if(mode==='room'&&!seated){mode='join';sheet=''} // removed from the game: don't leave the scores covering the page
-  document.body.className=scr==='table'?G.col:'';app.innerHTML=({home,join,lobby,table})[scr]();
+  document.body.className=scr==='table'?G.col+(G.phase!=='play'?'':G.turn===me?' mine':' idle'):'';app.innerHTML=({home,join,lobby,table})[scr]();
   if(sc&&$('.scroll'))$('.scroll').scrollTop=sc;if(hs&&$('#hand'))$('#hand').scrollTop=hs;if(typed&&$('#cd'))$('#cd').value=typed;
   const h=sheet?SHEETS[sheet]():'',st=sheetEl.scrollTop;sheetEl.hidden=!h;sheetEl.innerHTML=h&&`<div class="box" role="dialog" aria-modal="true">${h}</div>`;sheetEl.scrollTop=st;
   if(f)(sheet?sheetEl:document).querySelector(f)?.focus({preventScroll:true});
 }
 function fly(el,from,t=0){if(still||!el||!from)return;const b=el.getBoundingClientRect(),z=from.width/b.width,end=el.classList.contains('yes')?'translateY(-9px)':'none';
   el.animate([{transform:`translate(${from.left+from.width/2-b.left-b.width/2}px,${from.top+from.height/2-b.top-b.height/2}px) scale(${z})`,zIndex:9},{transform:end,zIndex:9}],{duration:300,delay:t,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'})}
+// Words across the whole screen when play comes to this phone, for people who aren't looking at the message.
+function splash(){if(sheet)return;const s=$('#splash');s.classList.remove('run');void s.offsetWidth;s.classList.add('run')}
+let nudged=0,nudgeQ=-1;setInterval(()=>{if(G?.phase!=='play'||G.turn!==me||sheet||document.hidden||!myself())return;if(nudgeQ!==G.q){nudgeQ=G.q;nudged=0} // still waiting on this player: remind them after 12 and 30 seconds
+  if(Date.now()-turnAt>[12e3,30e3][nudged]){nudged++;SOUND.turn();splash()}},1000);
 const spot=s=>$(s)?.getBoundingClientRect();
 function show(g){ // a new game state, from this phone or another one
   const old=G,news=!old||g.q!==old.q||g.ev?.q!==old.ev?.q||JSON.stringify(g.ps)!==JSON.stringify(old.ps);G=g;if(!news){return}
@@ -179,7 +184,7 @@ function show(g){ // a new game state, from this phone or another one
   if(play)fly($('#pile .card:last-child'),from);
   if(drew){let n=0;for(const i of myself()?.hand||[])if(!had.has(i))fly($(`#hand [data-v="${i}"]`),deck,60*n++)}
   const fresh_=e&&e.q!==seenQ&&(old||e.k==='deal'&&mode==='practice');if(fresh_&&mode!=='join')hearEvent(e,g.phase==='over'&&old?.phase==='play');
-  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{SOUND.turn();try{navigator.vibrate?.(70)}catch{}},!fresh_?250:e.k==='deal'?1050:350+(e.n||0)*80);
+  if(g.phase==='play'&&g.turn===me&&(lastTurn!==me||old?.phase!=='play'))setTimeout(()=>{if(G?.phase!=='play'||G.turn!==me)return;SOUND.turn();splash();try{navigator.vibrate?.([90,60,90])}catch{}},!fresh_?250:e.k==='deal'?1050:350+(e.n||0)*80);
   lastTurn=g.phase==='play'?g.turn:'';seenQ=e?.q??g.q;if(mode==='practice')runBots();
 }
 setInterval(()=>{if(mode==='room'&&G?.phase==='play'&&G.turn!==me&&!sheet&&Date.now()-turnAt>40000&&!$('[data-a=skip]')&&myself())paint()},3000);

@@ -77,7 +77,7 @@ class Game {
   }
   hit(x, y) { let best = -1, bd = D * .88; this.b.forEach((m, i) => { if (m.s < 14 || m.w < .5) return; const p = this.t.P[Math.min(this.t.P.length - 1, m.s / 2 + .5 | 0)], d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = i; } }); return best; }
   cast(a) { let [x, y] = this.t.at; x += Math.cos(a) * 30; y += Math.sin(a) * 30; for (let n = 0; ; n++) { const i = this.hit(x, y); if (i >= 0) return { x, y, i }; if (n > 200 || x < -10 || y < -10 || x > W + 10 || y > H + 10) return { x, y, i: -1 }; x += Math.cos(a) * 5; y += Math.sin(a) * 5; } }
-  rewind(sec = 1.5) { this.back = Math.max(this.back, sec); this.ev.push({ k: 'power', p: 'back' }); }
+  rewind(sec = 1.1) { this.back = Math.max(this.back, sec); this.ev.push({ k: 'power', p: 'back' }); }
   insert(i, sh) {
     const m = this.b[i], [px, py, a] = this.t.pos(m.s), ahead = (sh.x - px) * Math.cos(a) + (sh.y - py) * Math.sin(a) > 0;
     const nb = { c: sh.c, w: 0, p: '', s: m.s + (ahead ? D / 2 : -D / 2) * m.w, fx: sh.x, fy: sh.y };
@@ -98,7 +98,7 @@ class Game {
     this.streak = chain > 1 ? this.streak : this.streak + 1; this.bestChain = Math.max(this.bestChain, chain);
     const pts = gone.size * 10 * chain + (this.streak > 2 ? 10 * this.streak : 0); this.score += pts;
     this.ev.push({ k: 'pop', list, chain, pts, x: mid[0], y: mid[1] });
-    for (const p of powers) { if (p === 'slow') this.slow = 7; if (p === 'back') this.back = Math.max(this.back, 1.3); this.ev.push({ k: 'power', p, x: mid[0], y: mid[1] }); }
+    for (const p of powers) { if (p === 'slow') this.slow = 7; if (p === 'back') this.back = Math.max(this.back, 1.1); this.ev.push({ k: 'power', p, x: mid[0], y: mid[1] }); }
     this.fix(); return true;
   }
   step(dt) {
@@ -110,9 +110,16 @@ class Game {
     this.shots = this.shots.filter(s => !s.done);
     const ready = [];
     for (const m of b) if (m.w < 1) { m.w = Math.min(1, m.w + dt / .11); if (m.w === 1) ready.push(m); }
-    if (this.back > 0) { this.back -= dt; for (const m of b) m.s -= 170 * dt; }
+    const seg = []; b.forEach((m, i) => { if (!this.joined(i)) seg.push(i); }); seg.push(b.length);
+    if (this.back > 0) {
+      this.back -= dt; const go = 160 * dt;
+      for (let k = 0; k < seg.length - 1; k++) { const f = seg[k], m = b[f]; let room;
+        // the back piece stays in view: marbles already on the board never leave it, and the line never shrinks below a fifth of the track
+        if (!k) room = m.s > 0 ? m.s - 20 : b[seg[1] - 1].s - L * .2; else room = m.s - b[f - 1].s - this.sp(b[f - 1], m);
+        const d = Math.max(0, Math.min(go, room)); for (let i = f; i < seg[k + 1]; i++) b[i].s -= d;
+        if (k && d > 0 && d >= room - .01 && m.c === b[f - 1].c) { m.hitk = (m.k || 0) + 1; ready.push(m); this.ev.push({ k: 'clack' }); } }
+    }
     else {
-      const seg = []; b.forEach((m, i) => { if (!this.joined(i)) seg.push(i); }); seg.push(b.length);
       if (b.length) {
         const head = b[seg[1] - 1].s; let v = this.cfg.v;
         if (this.intro) { const goal = L * .28; v = Math.max(60, Math.min(520, (goal - head) * 3)); if (head > goal - 12) this.intro = false; }

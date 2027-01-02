@@ -12,3 +12,5 @@ The card and dice games link phones through a Firebase Realtime Database. Its ad
 Mahjong is built from `mahjong/src/` with three.js 0.170: `esbuild src/main.js --bundle --minify --charset=utf8 --target=safari15 --outfile=game.js`. `node src/test.mjs` checks that every layout can be finished.
 
 `node marble-match/test.js` checks the Marble Match tracks and has a simulated player try the levels (about 5 minutes).
+
+`progress.js` moves saved puzzle progress between copies of the site. Each game saves under its own key in the browser; never rename those keys or change what they hold without converting old saves.
